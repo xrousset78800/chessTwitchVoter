@@ -1265,7 +1265,8 @@
       "stone": "Pierre"
     },
     "holo": "Holo",
-    "lava": "Lave"
+    "lava": "Lave",
+    "off": "Aucun"
   },
   "bilan": {
     "mode": {
@@ -1697,7 +1698,9 @@
       "color": "Couleur du pseudo",
       "frame": "Cadre d'avatar",
       "badge": "Badge",
-      "fly": "Envol de pions"
+      "fly": "Envol de pions",
+      "faceKing": "Photo sur le roi",
+      "faceCrew": "Joueurs sur les pièces"
     },
     "item": {
       "kit-classic": "Classique",
@@ -1739,7 +1742,9 @@
       "fly-stars": "Étoiles",
       "fly-gold": "Or",
       "pack-arcade": "Pack Arcade",
-      "pack-wood": "Pack Bois"
+      "pack-wood": "Pack Bois",
+      "face-king": "Streamer sur le roi",
+      "face-crew": "Chat sur les pièces"
     },
     "bench": {
       "title": "Banc d'écoute",

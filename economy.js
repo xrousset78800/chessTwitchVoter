@@ -145,6 +145,9 @@ const CATALOG = {
     'arrow-flame': { kind: 'arrow', price: 600 },
     'arrow-ice':   { kind: 'arrow', price: 800 },
     'arrow-gold':  { kind: 'arrow', price: 1000 },
+    // Visages sur les pièces : le streamer sur son roi, les joueurs de la chaîne sur les autres pièces
+    'face-king': { kind: 'face', price: 1500 },
+    'face-crew': { kind: 'face', price: 3000, level: 5 },
     // Vu par les autres : couleur du pseudo, cadre d'avatar, badge
     'color-sky':    { kind: 'color', price: 500 },
     'color-violet': { kind: 'color', price: 500 },

@@ -989,7 +989,9 @@ const H24Page = {
         const x = Number.isFinite(f.x) ? f.x : innerWidth - w - 16;
         const y = Number.isFinite(f.y) ? f.y : innerHeight - h - 110;
         box.style.left = `${Math.round(Math.max(0, Math.min(x, innerWidth - w)))}px`;
-        box.style.top = `${Math.round(Math.max(0, Math.min(y, innerHeight - h)))}px`;
+        // Jamais sous la barre de navigation (au-dessus de la fenêtre) : sa barre de titre doit rester attrapable
+        const top = Math.max(0, Math.round(document.querySelector('.nav')?.getBoundingClientRect().bottom || 0));
+        box.style.top = `${Math.round(Math.max(top, Math.min(y, innerHeight - h)))}px`;
     },
 
     /** Place le bloc selon le mode : sur l'échiquier, ou en petite fenêtre au-dessus de la page */
@@ -1818,6 +1820,7 @@ const H24Page = {
     votersCard(rows, { flash = false, over = false, gain = '', footer = '', empty = '', turn = null, drawn = null, winner = null } = {}) {
         const src = v => v.v === 'bot' ? 'bot' : v.v === 'chat' ? 'chat' : 'site';
         const list = rows.map(v => ({ login: v.u, name: v.u, pic: v.p, src: src(v), key: v.m, label: fmtMove(v.m), san: v.m, hit: !!v.hit }));
+        window.PieceFaces?.add(list.filter(v => v.src !== 'bot'));   // joueurs de la partie : visages sur les pièces
         return window.VotersCard.card(list, { me: this.me.login, turn, flash, gain, drawn, winner, footer,
             empty: over ? t('predict.ended', null, 'Partie terminée') : empty });
     },

@@ -30,7 +30,7 @@ const CATS = [
     { key: 'packs', icon: 'fa-box-open' },
 ];
 // Rayons des cosmétiques : emplacements (slots de js/core/cosmetics.js) qu'ils regroupent
-const CAT_SLOTS = { sounds: ['sound'], effects: ['trail', 'capture', 'win'], stream: ['wheel', 'arrow'], profile: ['color', 'frame', 'badge', 'fly'] };
+const CAT_SLOTS = { sounds: ['sound'], effects: ['trail', 'capture', 'win'], stream: ['wheel', 'arrow', 'faceKing', 'faceCrew'], profile: ['color', 'frame', 'badge', 'fly'] };
 const FILTERS = ['all', 'buy', 'owned'];
 // Position de la cabine : 1.e4 e5 2.Cf3 Cc6 3.Fc4
 const FEN = 'r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R';
@@ -74,6 +74,14 @@ const wheelCss = (skin) => {
 };
 const WHEEL_DEFAULT = { rim: '#2b211b', ring: 'rgba(255,138,61,.35)', lamp: '255,196,140', hub: '#ff8a3d', glow: '#ff8a3d' };
 
+// Visages sur les pièces : photo du joueur connecté, joueurs de la chaîne vus récemment (sinon des exemples)
+const faceOf = (p, king) => window.PieceFaces?.html(p, king) || '';
+const crewSample = () => {
+    const s = window.PieceFaces?.sample(15) || [];
+    const demo = ['Lucie', 'Nico', 'Sam', 'Max', 'Inès', 'Tom', 'Jade', 'Léo', 'Zoé', 'Hugo', 'Emma', 'Noah', 'Lina', 'Paul', 'Mia'];
+    return demo.map((n, i) => s[i] || { login: n.toLowerCase(), name: n });
+};
+
 /** Aperçu d'un cosmétique dans sa tuile */
 function cosmPreview(id) {
     const it = ITEMS[id] || {};
@@ -88,6 +96,8 @@ function cosmPreview(id) {
         case 'frame': return `<div class="shop-cosm"><span class="shop-avatar look-frame ${it.cls}"><i class="fas fa-user"></i></span></div>`;
         case 'badge': return `<div class="shop-cosm shop-cosm--badge"><i class="fas ${it.icon}" style="color:${it.color}"></i></div>`;
         case 'fly': return `<div class="shop-cosm"><span class="shop-flychip ${it.cls}">♟ +2</span></div>`;
+        case 'faceKing': return `<div class="shop-cosm"><span class="shop-facebox shop-facebox--king"><img src="${window.pieceCatalog?.url('wK')}" alt="">${faceOf(window.PieceFaces?.me() || { login: 'streamer', name: 'Streamer' }, true)}</span></div>`;
+        case 'faceCrew': return `<div class="shop-cosm">${['wN', 'wP'].map((p, i) => `<span class="shop-facebox"><img src="${window.pieceCatalog?.url(p)}" alt="">${faceOf(crewSample()[i], false)}</span>`).join('')}</div>`;
         default: return '';
     }
 }
@@ -292,7 +302,7 @@ function viewerSample() {
     const frame = ITEMS[shownSlot('frame')]?.cls;
     const badge = ITEMS[shownSlot('badge')];
     const fly = ITEMS[shownSlot('fly')]?.cls || '';
-    const pic = window.twitchAuth?.user?.profile_image_url;
+    const pic = window.twitchAuth?.user?.avatar;
     return `<div class="shop-fit__viewer">
         <span class="shop-avatar${frame ? ` look-frame ${frame}` : ''}">${pic ? `<img src="${esc(pic)}" alt="" referrerpolicy="no-referrer">` : `<i class="fas fa-user"></i>`}</span>
         <b${color ? ` style="color:${color}"` : ''}>${esc(name)}${badge ? ` <i class="fas ${badge.icon} look-badge" style="color:${badge.color}"></i>` : ''}</b>
@@ -308,6 +318,12 @@ function fitting(items, acc) {
     const colors = shown('palettes', items)?.look.colors || [];
     const bg = shown('themes', items)?.look.bg || 'dark';
     const url = window.pieceCatalog.url;
+    // Rayon Stream : visages essayés ou équipés (roi blanc = le joueur, les autres pièces = la chaîne)
+    const faceKing = tab === 'stream' && shownSlot('faceKing');
+    const crew = tab === 'stream' && shownSlot('faceCrew') ? crewSample() : null;
+    let crewN = 0;
+    const face = (code) => code === 'wK' ? (faceKing ? faceOf(window.PieceFaces?.me() || { login: 'streamer', name: 'Streamer' }, true) : '')
+        : code[1] !== 'K' && crew ? faceOf(crew[crewN++ % crew.length], false) : '';
     let squares = '';
     FEN.split('/').forEach((row, r) => {
         let f = 0;
@@ -316,7 +332,7 @@ function fitting(items, acc) {
                 for (let k = 0; k < +ch; k++, f++) squares += `<span class="${(r + f) % 2 ? 'sq-d' : 'sq-l'}"></span>`;
             } else {
                 const code = (ch === ch.toUpperCase() ? 'w' : 'b') + ch.toUpperCase();
-                squares += `<span class="${(r + f) % 2 ? 'sq-d' : 'sq-l'}"><img src="${url(code, set)}" alt=""></span>`;
+                squares += `<span class="${(r + f) % 2 ? 'sq-d' : 'sq-l'}"><img src="${url(code, set)}" alt="">${face(code)}</span>`;
                 f++;
             }
         }

@@ -418,6 +418,8 @@ body.game-mode .nav__page-title {
     color: var(--text-secondary, #d8cfc8); font-size: 0.8rem;
 }
 .nav__pieces-swatch.nav__pieces-kit.is-active { color: var(--accent, #ff8a3d); }
+.nav__pieces-dot { width: 12px; height: 12px; border-radius: 50%; box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.25); }
+.nav__pieces-ring { width: 14px; height: 14px; border-radius: 50%; background: var(--bg-card, #1a1512); }
 .nav__pieces-item {
     display: flex; align-items: center; gap: 10px; width: 100%; padding: 6px 8px;
     border: none; border-radius: var(--radius-sm, 6px); background: none;

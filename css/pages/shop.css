@@ -113,6 +113,18 @@
 }
 .shop-fit__board span { position: relative; }
 .shop-fit__board img { position: absolute; inset: 4%; width: 92%; height: 92%; }
+/* Visages sur les pièces : cabine (cases = conteneurs) et tuiles */
+.shop-fit__board > span { container-type: inline-size; }
+.shop-fit__board .piece-face { position: absolute; }
+.shop-fit__board .piece-face span { position: static; }
+.shop-fit__board .piece-face img { position: static; inset: auto; width: 100%; height: 100%; }
+.shop-fit__board .piece-face__name { display: none; }
+.shop-facebox { position: relative; display: inline-block; flex: none; width: 31px; height: 31px; container-type: inline-size; }
+.shop-facebox--king { width: 38px; height: 38px; }
+.shop-facebox > img { display: block; width: 100%; height: auto; aspect-ratio: 1; }
+.shop-facebox .piece-face { width: 60%; bottom: 0; }
+.shop-facebox--king .piece-face { width: 58%; }
+.shop-facebox .piece-face__name { display: none; }
 .shop-fit__board .sq-l,
 .shop-board .sq-l { background-color: var(--sq-light); background-image: var(--mat-l, none); background-size: var(--mat-size-l, auto); }
 .shop-fit__board .sq-d,

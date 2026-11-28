@@ -188,6 +188,14 @@
                 el.setAttribute('aria-label', el.title);
             });
             const cur = { board: boardLabel(board), mat: matLabel(mat), pieces: label(current), theme: themeLabel(theme), palette: pal ? palLabel(pal) : '', sound: kitName(kit) };
+            box.querySelectorAll('[data-cosm-slot]').forEach(el => {
+                const on = (window.Cosmetics?.get(el.dataset.cosmSlot) || '') === el.dataset.cosmId;
+                el.classList.toggle('is-active', on);
+                el.setAttribute('aria-pressed', String(on));
+                el.title = itemLabel(el.dataset.cosmId);
+                el.setAttribute('aria-label', el.title);
+            });
+            COSM_SLOTS.forEach(s => { cur[`cosm-${s}`] = itemLabel(window.Cosmetics?.get(s)); });
             box.querySelectorAll('[data-cur]').forEach(b => { b.textContent = cur[b.dataset.cur] || ''; });
             box.querySelectorAll('[data-board-theme]').forEach(el => {
                 const b = boardById(el.dataset.boardTheme);
@@ -264,6 +272,19 @@
 
     const palLabel = id => tr(`palette.${id}`, id);
 
+    // Autres objets du magasin (js/core/cosmetics.js) : une rubrique par emplacement dès qu'on en possède un
+    const COSM_SLOTS = ['trail', 'capture', 'win', 'wheel', 'arrow', 'faceKing', 'faceCrew', 'fly', 'color', 'frame', 'badge'];
+    const SLOT_FB = { trail: 'Traînée', capture: 'Effet de prise', win: 'Victoire', wheel: 'Roue', arrow: 'Flèche', faceKing: 'Photo sur le roi', faceCrew: 'Joueurs sur les pièces', fly: 'Envol de pions', color: 'Couleur du pseudo', frame: "Cadre d'avatar", badge: 'Badge' };
+    const ownedIn = slot => Object.entries(window.Cosmetics?.ITEMS || {}).filter(([id, x]) => x.slot === slot && window.unlockedRewards?.has?.(id));
+    const itemLabel = id => id ? tr(`shop.item.${id}`, id) : tr('pieces.off', 'Aucun');
+    /** Pastille d'un objet : son icône, sinon sa couleur */
+    function cosmSwatch(x) {
+        if (x.icon) return `<i class="fas ${x.icon}" aria-hidden="true"${x.color ? ` style="color:${x.color}"` : ''}></i>`;
+        if (x.slot === 'frame') return `<span class="nav__pieces-ring ${x.cls}"></span>`;
+        const c = x.colors?.[0] || x.color || x.glow || x.hub || 'var(--accent)';
+        return `<span class="nav__pieces-dot" style="background:${c}"></span>`;
+    }
+
     function setup() {
         const sets = SETS.filter(unlocked);
         const mats = MATS.filter(unlocked);
@@ -291,6 +312,12 @@
                     ${sec(head('pieces.themeTitle', 'Thème du site', 'theme') + grid('', THEMES.filter(unlocked).map(x => `<button type="button" class="nav__pieces-swatch nav__pieces-theme" data-site-theme="${x.id}"
                         style="--l:${x.card};--d:${x.bg}"></button>`).join('')))}
                     ${sec(head('shop.tab.sounds', 'Sons', 'sound') + (kits.length ? grid('', [['', { icon: 'fa-volume-low' }], ...kits].map(([id, x]) => `<button type="button" class="nav__pieces-swatch nav__pieces-kit" data-sound-kit="${id}"><i class="fas ${x.icon}" aria-hidden="true"></i></button>`).join('')) : '') + `<a class="nav__pieces-bench" href="/shop"><i class="fas fa-headphones" aria-hidden="true"></i> <span></span></a>`)}
+                    ${COSM_SLOTS.map(slot => {
+                        const own = ownedIn(slot);
+                        if (!own.length) return '';
+                        const btn = (id, inner) => `<button type="button" class="nav__pieces-swatch nav__pieces-kit" data-cosm-slot="${slot}" data-cosm-id="${id}">${inner}</button>`;
+                        return sec(head(`shop.slot.${slot}`, SLOT_FB[slot], `cosm-${slot}`) + grid('', btn('', '<i class="fas fa-ban" aria-hidden="true"></i>') + own.map(([id, x]) => btn(id, cosmSwatch(x))).join('')));
+                    }).join('')}
                     <li class="nav__pieces-sec nav__pieces-sec--shop"><a class="nav__pieces-shop" href="/shop"><i class="fas fa-store"></i> <span></span></a></li>
                 </ul>`;
             const btn = box.querySelector('.nav__pieces-current');
@@ -316,6 +343,12 @@
                     const id = kt.dataset.soundKit || null;
                     window.Cosmetics?.set('sound', id);
                     window.SoundKit?.demo(id || 'kit-classic');
+                    return;
+                }
+                const cs = e.target.closest('[data-cosm-slot]');
+                if (cs) {   // effets, stream, profil : équipé tout de suite, le menu reste ouvert
+                    e.stopPropagation();
+                    window.Cosmetics?.set(cs.dataset.cosmSlot, cs.dataset.cosmId || null);
                     return;
                 }
                 const pl = e.target.closest('[data-vote-palette]');

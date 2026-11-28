@@ -24,6 +24,7 @@ import './core/cosmetics.js';
 import './core/looks.js';
 import './utils/soundKit.js';
 import './components/boardFx.js';
+import './components/pieceFaces.js';
 import './components/coinFx.js';
 import GameBilan from './components/gameBilan.js';
 import './core/achievements.js';

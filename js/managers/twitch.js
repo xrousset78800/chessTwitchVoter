@@ -263,6 +263,8 @@ class TwitchManager {
 
     handleMessage(channel, tags, message) {
         const channelName = channel.replace('#', '');
+        // Joueurs de la chaîne (visages sur les pièces, js/components/pieceFaces.js)
+        if (!tags.badges?.broadcaster) window.dispatchEvent(new CustomEvent('cg:chatter', { detail: { login: tags.username, name: tags['display-name'] || tags.username } }));
 
         if (this.onMessage) {
             this.onMessage({

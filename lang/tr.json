@@ -1173,7 +1173,8 @@
       "stone": "Taş"
     },
     "holo": "Holo",
-    "lava": "Lav"
+    "lava": "Lav",
+    "off": "Yok"
   },
   "seo": {
     "title": "Crowd Gambit — Twitch sohbetinin oynadığı satranç",
@@ -1712,7 +1713,9 @@
       "color": "İsim rengi",
       "frame": "Avatar çerçevesi",
       "badge": "Rozet",
-      "fly": "Piyon uçuşu"
+      "fly": "Piyon uçuşu",
+      "faceKing": "Şah üzerinde fotoğraf",
+      "faceCrew": "Taşlarda oyuncular"
     },
     "item": {
       "kit-classic": "Klasik",
@@ -1754,7 +1757,9 @@
       "fly-stars": "Yıldızlar",
       "fly-gold": "Altın",
       "pack-arcade": "Arcade paketi",
-      "pack-wood": "Ahşap paketi"
+      "pack-wood": "Ahşap paketi",
+      "face-king": "Şah üzerinde yayıncı",
+      "face-crew": "Taşlarda sohbet"
     },
     "bench": {
       "title": "Dinleme tezgâhı",

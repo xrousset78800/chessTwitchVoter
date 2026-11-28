@@ -1265,7 +1265,8 @@
       "stone": "Stone"
     },
     "holo": "Holo",
-    "lava": "Lava"
+    "lava": "Lava",
+    "off": "None"
   },
   "bilan": {
     "mode": {
@@ -1697,7 +1698,9 @@
       "color": "Name colour",
       "frame": "Avatar frame",
       "badge": "Badge",
-      "fly": "Coin flight"
+      "fly": "Coin flight",
+      "faceKing": "Photo on the king",
+      "faceCrew": "Players on the pieces"
     },
     "item": {
       "kit-classic": "Classic",
@@ -1739,7 +1742,9 @@
       "fly-stars": "Stars",
       "fly-gold": "Gold",
       "pack-arcade": "Arcade pack",
-      "pack-wood": "Wood pack"
+      "pack-wood": "Wood pack",
+      "face-king": "Streamer on the king",
+      "face-crew": "Chat on the pieces"
     },
     "bench": {
       "title": "Listening bench",

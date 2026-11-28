@@ -1,7 +1,7 @@
 /**
  * Cosmétiques du magasin (hors pièces / échiquiers / couleurs du tirage, voir pieceSet.js et votePalettes.js) :
  * kits de sons, traînées, effets de prise, animations de victoire, roue, flèche du coup tiré,
- * envol des pions — choisis dans ce navigateur (localStorage « cosm.<slot> »).
+ * visages sur les pièces, envol des pions — choisis dans ce navigateur (localStorage « cosm.<slot> »).
  * Couleur du pseudo, cadre d'avatar et badge sont vus par les autres : enregistrés sur le serveur
  * (POST /api/economy/look, window.economy.setLook) et lus via js/core/looks.js.
  *
@@ -10,7 +10,7 @@
  *   Cosmetics.set(slot, id)  → équipe (null : retire) ; événement « cosmeticsChanged »
  *   Cosmetics.item(slot)     → réglages de l'objet équipé, sinon null
  */
-const LOCAL_SLOTS = ['sound', 'trail', 'capture', 'win', 'wheel', 'arrow', 'fly'];
+const LOCAL_SLOTS = ['sound', 'trail', 'capture', 'win', 'wheel', 'arrow', 'faceKing', 'faceCrew', 'fly'];
 export const LOOK_SLOTS = ['color', 'frame', 'badge'];
 
 export const ITEMS = {
@@ -39,6 +39,9 @@ export const ITEMS = {
     'arrow-flame': { slot: 'arrow', color: 'rgb(255,94,40)', glow: '#ffb000' },
     'arrow-ice': { slot: 'arrow', color: 'rgb(110,205,255)', glow: '#e4f7ff' },
     'arrow-gold': { slot: 'arrow', color: 'rgb(255,200,60)', glow: '#fff1b0' },
+    // Visages sur les pièces (js/components/pieceFaces.js) : le streamer sur son roi, les joueurs de la chaîne sur les autres
+    'face-king': { slot: 'faceKing', icon: 'fa-chess-king' },
+    'face-crew': { slot: 'faceCrew', icon: 'fa-users' },
     // Envol des pions gagnés (js/components/coinFx.js)
     'fly-stars': { slot: 'fly', cls: 'coin-fly--stars' },
     'fly-gold': { slot: 'fly', cls: 'coin-fly--gold' },

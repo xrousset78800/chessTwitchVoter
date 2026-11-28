@@ -1173,7 +1173,8 @@
       "stone": "Steen"
     },
     "holo": "Holo",
-    "lava": "Lava"
+    "lava": "Lava",
+    "off": "Geen"
   },
   "seo": {
     "title": "Crowd Gambit — Schaken gespeeld door je Twitch-chat",
@@ -1712,7 +1713,9 @@
       "color": "Naamkleur",
       "frame": "Avatarrand",
       "badge": "Badge",
-      "fly": "Muntvlucht"
+      "fly": "Muntvlucht",
+      "faceKing": "Foto op de koning",
+      "faceCrew": "Spelers op de stukken"
     },
     "item": {
       "kit-classic": "Klassiek",
@@ -1754,7 +1757,9 @@
       "fly-stars": "Sterren",
       "fly-gold": "Goud",
       "pack-arcade": "Arcade-pakket",
-      "pack-wood": "Hout-pakket"
+      "pack-wood": "Hout-pakket",
+      "face-king": "Streamer op de koning",
+      "face-crew": "Chat op de stukken"
     },
     "bench": {
       "title": "Luisterbank",

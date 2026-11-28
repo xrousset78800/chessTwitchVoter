@@ -1173,7 +1173,8 @@
       "stone": "Pietra"
     },
     "holo": "Holo",
-    "lava": "Lava"
+    "lava": "Lava",
+    "off": "Nessuno"
   },
   "seo": {
     "title": "Crowd Gambit — Scacchi giocati dalla tua chat di Twitch",
@@ -1712,7 +1713,9 @@
       "color": "Colore del nome",
       "frame": "Cornice avatar",
       "badge": "Distintivo",
-      "fly": "Volo di pedoni"
+      "fly": "Volo di pedoni",
+      "faceKing": "Foto sul re",
+      "faceCrew": "Giocatori sui pezzi"
     },
     "item": {
       "kit-classic": "Classico",
@@ -1754,7 +1757,9 @@
       "fly-stars": "Stelle",
       "fly-gold": "Oro",
       "pack-arcade": "Pacchetto Arcade",
-      "pack-wood": "Pacchetto Legno"
+      "pack-wood": "Pacchetto Legno",
+      "face-king": "Streamer sul re",
+      "face-crew": "Chat sui pezzi"
     },
     "bench": {
       "title": "Banco d'ascolto",

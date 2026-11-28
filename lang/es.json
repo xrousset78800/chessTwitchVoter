@@ -1173,7 +1173,8 @@
       "stone": "Piedra"
     },
     "holo": "Holo",
-    "lava": "Lava"
+    "lava": "Lava",
+    "off": "Ninguno"
   },
   "seo": {
     "title": "Crowd Gambit — Ajedrez jugado por tu chat de Twitch",
@@ -1712,7 +1713,9 @@
       "color": "Color del nombre",
       "frame": "Marco de avatar",
       "badge": "Insignia",
-      "fly": "Vuelo de peones"
+      "fly": "Vuelo de peones",
+      "faceKing": "Foto en el rey",
+      "faceCrew": "Jugadores en las piezas"
     },
     "item": {
       "kit-classic": "Clásico",
@@ -1754,7 +1757,9 @@
       "fly-stars": "Estrellas",
       "fly-gold": "Oro",
       "pack-arcade": "Pack Arcade",
-      "pack-wood": "Pack Madera"
+      "pack-wood": "Pack Madera",
+      "face-king": "Streamer en el rey",
+      "face-crew": "Chat en las piezas"
     },
     "bench": {
       "title": "Banco de escucha",

@@ -1173,7 +1173,8 @@
       "stone": "Kamień"
     },
     "holo": "Holo",
-    "lava": "Lawa"
+    "lava": "Lawa",
+    "off": "Brak"
   },
   "seo": {
     "title": "Crowd Gambit — Szachy, w które gra Twój czat na Twitchu",
@@ -1712,7 +1713,9 @@
       "color": "Kolor nicku",
       "frame": "Ramka awatara",
       "badge": "Odznaka",
-      "fly": "Lot pionków"
+      "fly": "Lot pionków",
+      "faceKing": "Zdjęcie na królu",
+      "faceCrew": "Gracze na figurach"
     },
     "item": {
       "kit-classic": "Klasyczny",
@@ -1754,7 +1757,9 @@
       "fly-stars": "Gwiazdy",
       "fly-gold": "Złoto",
       "pack-arcade": "Pakiet Arcade",
-      "pack-wood": "Pakiet Drewno"
+      "pack-wood": "Pakiet Drewno",
+      "face-king": "Streamer na królu",
+      "face-crew": "Czat na figurach"
     },
     "bench": {
       "title": "Odsłuch",
