@@ -1115,7 +1115,9 @@ input[type=range] {
 
 /* ── Tournois : plus d'en-tête de page, titre à gauche et outils à droite ── */
 .t-sidehead { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 34px; }
-.t-sidehead .live-header__title { margin: 0; font-size: 1.25rem; line-height: 1.2; }
+.t-sidehead .live-header__title { margin: 0; font-size: 1.25rem; line-height: 1.2; flex: 1 1 auto; min-width: 0; }
+.t-sidehead > .t-log .t-log__pop { left: 0; right: auto; }
+#page-tournament .t-sidehead .t-list-toggle { padding: 4px 8px; font-size: 0.72rem; white-space: nowrap; flex: 0 0 auto; }
 .t-righttools { display: flex; align-items: center; gap: 6px; min-height: 34px; flex-wrap: wrap; }
 /* Volume des sons de l'échiquier : bouton (couper / remettre), jauge au survol */
 .t-vol { position: relative; flex: none; display: inline-flex; align-items: center; gap: 6px; }

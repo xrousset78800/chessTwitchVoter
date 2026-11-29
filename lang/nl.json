@@ -911,6 +911,13 @@
       "camDenied": "Cameratoegang geweigerd door de browser",
       "camMissing": "Camera niet gevonden",
       "camNoSupport": "Camera: gebruik Chrome of Edge om te streamen"
+    },
+    "gsearch": {
+      "ph": "Partij opleggen: speler, toernooi…",
+      "none": "Geen live partijen",
+      "noMatch": "Geen partij gevonden",
+      "force": "Deze partij opleggen",
+      "move": "zet {n}"
     }
   },
   "newInfo": {

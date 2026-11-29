@@ -1003,6 +1003,13 @@
       "camDenied": "Accès à la caméra refusé par le navigateur",
       "camMissing": "Caméra introuvable",
       "camNoSupport": "Caméra : utilise Chrome ou Edge pour diffuser"
+    },
+    "gsearch": {
+      "ph": "Imposer une partie : joueur, tournoi…",
+      "none": "Aucune partie en direct",
+      "noMatch": "Aucune partie trouvée",
+      "force": "Imposer cette partie",
+      "move": "coup {n}"
     }
   },
   "newInfo": {

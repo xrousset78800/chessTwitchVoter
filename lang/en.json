@@ -1003,6 +1003,13 @@
       "camDenied": "Camera access denied by the browser",
       "camMissing": "Camera not found",
       "camNoSupport": "Camera: use Chrome or Edge to stream"
+    },
+    "gsearch": {
+      "ph": "Force a game: player, event…",
+      "none": "No live games",
+      "noMatch": "No game found",
+      "force": "Force this game",
+      "move": "move {n}"
     }
   },
   "newInfo": {

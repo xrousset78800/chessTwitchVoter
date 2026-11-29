@@ -911,6 +911,13 @@
       "camDenied": "Kamerazugriff vom Browser verweigert",
       "camMissing": "Kamera nicht gefunden",
       "camNoSupport": "Kamera: Nutze Chrome oder Edge zum Streamen"
+    },
+    "gsearch": {
+      "ph": "Partie festlegen: Spieler, Turnier…",
+      "none": "Keine Live-Partien",
+      "noMatch": "Keine Partie gefunden",
+      "force": "Diese Partie festlegen",
+      "move": "Zug {n}"
     }
   },
   "newInfo": {

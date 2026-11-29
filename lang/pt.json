@@ -911,6 +911,13 @@
       "camDenied": "Acesso à câmera negado pelo navegador",
       "camMissing": "Câmera não encontrada",
       "camNoSupport": "Câmera: use o Chrome ou o Edge para transmitir"
+    },
+    "gsearch": {
+      "ph": "Impor uma partida: jogador, torneio…",
+      "none": "Nenhuma partida ao vivo",
+      "noMatch": "Nenhuma partida encontrada",
+      "force": "Impor esta partida",
+      "move": "lance {n}"
     }
   },
   "newInfo": {

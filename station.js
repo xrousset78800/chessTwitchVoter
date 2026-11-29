@@ -921,7 +921,7 @@ module.exports = function station({ io, verifyTwitchToken, dataDir, log = consol
     }
 
     // ------------------------------------------------------------------ prédiction (vraie partie de tournoi)
-    const pred = { cands: [], timer: null };
+    const pred = { cands: [], all: [], timer: null };
     /** Parties candidates : en direct, cadence d'au moins 10 min, les plus fortes (somme des Elo) */
     function refreshCands() {
         if (!liveGames) return Promise.resolve();
@@ -931,6 +931,8 @@ module.exports = function station({ io, verifyTwitchToken, dataDir, log = consol
             // Parties commencées il y a plus de 12 h : sans doute figées, écartées
             const moveNo = (x) => parseInt(String(x.fen).split(' ')[5], 10) || 1;
             const fresh = (x) => !x.startAt || Date.now() - Date.parse(x.startAt) < 12 * 3600e3 || Number.isNaN(Date.parse(x.startAt));
+            // Toutes les parties suivables (toutes cadences) : la régie peut en imposer une (recherche h24:games)
+            pred.all = (list || []).filter(x => x.room?.slug && x.id && x.fen && fresh(x));
             pred.cands = (list || []).filter(x => parseInt(String(x.tc || '').replace(/^\d+\//, ''), 10) >= PREDICT.minBase && x.room?.slug && x.id && x.fen && fresh(x))
                 .map((x, i) => ({ x, i })).sort((a, b) => moveNo(a.x) - moveNo(b.x) || a.i - b.i).map(o => o.x)
                 .slice(0, PREDICT.cands);
@@ -951,11 +953,12 @@ module.exports = function station({ io, verifyTwitchToken, dataDir, log = consol
     function gameBallot() {
         if (!pred.cands.length) return null;
         const games = {};
-        pred.cands.forEach((x, i) => {
-            games['g' + i] = { room: x.room.slug, roomName: x.room.name, event: x.event?.name || '', round: x.round, slug: x.slug, id: x.id,
-                white: x.white, black: x.black, fen: x.fen, tc: x.tc };
-        });
+        pred.cands.forEach((x, i) => { games['g' + i] = gameInfo(x); });
         return { id: 'game', choices: Object.keys(games), def: 'g0', games };
+    }
+    function gameInfo(x) {
+        return { room: x.room.slug, roomName: x.room.name, event: x.event?.name || '', round: x.round, slug: x.slug, id: x.id,
+            white: x.white, black: x.black, fen: x.fen, tc: x.tc };
     }
     const placeTurn = (fen) => String(fen).split(' ').slice(0, 2).join(' ');
     function scoreOf(g, login) {
@@ -1555,6 +1558,37 @@ module.exports = function station({ io, verifyTwitchToken, dataDir, log = consol
             if (c === undefined) return;
             log(`🎛️ 24/24 : ${b.id} = ${c} choisi par la régie (${l})`);
             closeBallot(c);
+        });
+        // Régie : recherche parmi toutes les parties en direct, puis partie imposée (vote du mode ou de la partie)
+        socket.on('h24:games', (data = {}, ack) => {
+            if (typeof ack !== 'function') return;
+            if (!REGIE.has(me())) return ack({ games: [] });
+            const moveNo = (x) => parseInt(String(x.fen).split(' ')[5], 10) || 1;
+            refreshCands().then(() => ack({ games: pred.all.slice(0, 500).map(x => ({ id: String(x.id), white: x.white, black: x.black,
+                event: x.event?.name || x.room?.name || '', round: x.round || null, tc: x.tc || null, move: moveNo(x) })) }));
+        });
+        socket.on('h24:forceGame', (data = {}) => {
+            const l = me(), b = s.ballot;
+            if (!l || !REGIE.has(l) || !b || b.winner !== undefined || b.loading || !['voteMode', 'voteOptions'].includes(s.phase)) return;
+            const x = pred.all.find(g => String(g.id) === String(data.id ?? ''));
+            let info = null;
+            try { info = x && new Chess(x.fen) && gameInfo(x); } catch { info = null; }
+            if (!info) return;
+            log(`🎛️ 24/24 : partie imposée par la régie (${l}) : ${info.white?.name} - ${info.black?.name} (${info.event})`);
+            if (b.id === 'game') {
+                b.games = { ...b.games, gx: info };
+                if (!b.choices.includes('gx')) b.choices = [...b.choices, 'gx'];
+                closeBallot('gx');
+            } else {
+                // Vote du mode ou d'un réglage : on abandonne les votes restants et on suit la partie tout de suite
+                clearTimeout(pending);
+                pending = null;
+                s.ballot = null;
+                s.ballotQueue = [];
+                s.mode = 'predict';
+                s.predictPick = info;
+                startPredict();
+            }
         });
         // Bots de test : réglés depuis la régie (h24:regie { bots }) ; retrait réservé à la régie aussi
         socket.on('h24:botsOff', () => {

@@ -911,6 +911,13 @@
       "camDenied": "Kamera erişimi tarayıcı tarafından reddedildi",
       "camMissing": "Kamera bulunamadı",
       "camNoSupport": "Kamera: yayın için Chrome veya Edge kullan"
+    },
+    "gsearch": {
+      "ph": "Oyun seç: oyuncu, turnuva…",
+      "none": "Canlı oyun yok",
+      "noMatch": "Oyun bulunamadı",
+      "force": "Bu oyunu seç",
+      "move": "hamle {n}"
     }
   },
   "newInfo": {

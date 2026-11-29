@@ -1162,6 +1162,11 @@
                                 <div class="vote-timer__row"><div class="vote-timer__bar"><div class="vote-timer__fill"></div></div><span class="vote-timer__num" id="h24-timer-value">--</span><span class="vote-timer__label" id="h24-timer-label"></span></div>
                             </div>
                             <div class="h24-card" id="h24-card"></div>
+                            <div class="h24-gsearch" id="h24-gsearch" hidden>
+                                <label class="h24-gsearch__field"><i class="fas fa-search"></i>
+                                    <input type="search" id="h24-gsearch-q" maxlength="60" autocomplete="off" data-i18n-placeholder="h24.gsearch.ph" placeholder="Imposer une partie : joueur, tournoi…"></label>
+                                <div class="h24-gsearch__list" id="h24-gsearch-list"></div>
+                            </div>
                         </div>
                     </div>
                     </div>
@@ -1421,17 +1426,19 @@
 
                         <!-- Titre et état du suivi (ancien en-tête de page) -->
                         <div class="t-sidehead">
+                            <!-- Log : régie uniquement, petite icône en tête de colonne qui ouvre le journal (js/core/tournamentPredict.js) -->
+                            <div class="t-log" id="tLogCard" hidden>
+                                <button type="button" class="t-log__btn" data-tlog aria-expanded="false" data-i18n-title="live.card.log" title="Log"><i class="fas fa-terminal" aria-hidden="true"></i></button>
+                                <div class="t-log__pop" hidden><div class="live-log" id="liveLogT"></div></div>
+                            </div>
                             <h1 class="live-header__title" data-i18n="ui.tour.title">Tournois en direct</h1>
                             <div class="t-sidehead__right">
                             <span class="live-badge idle" id="statusBadgeT">
                                 <span class="dot"></span>
                                 <span id="statusTextT" data-i18n="live.status.idle">En attente</span>
                             </span>
-                            <!-- Log : régie uniquement, petite icône qui ouvre le journal (js/core/tournamentPredict.js) -->
-                            <div class="t-log" id="tLogCard" hidden>
-                                <button type="button" class="t-log__btn" data-tlog aria-expanded="false" data-i18n-title="live.card.log" title="Log"><i class="fas fa-terminal" aria-hidden="true"></i></button>
-                                <div class="t-log__pop" hidden><div class="live-log" id="liveLogT"></div></div>
-                            </div>
+                            <!-- Partie suivie : ouvre / masque la liste des parties du tournoi -->
+                            <button class="t-list-toggle" id="btnToggleListT" style="display:none;"></button>
                             </div>
                         </div>
 
@@ -1569,7 +1576,6 @@
 
                         <!-- Outils : liste du tournoi, jauge d'évaluation, menu Phantom -->
                         <div class="t-righttools">
-                            <button class="t-list-toggle" id="btnToggleListT" style="display:none;"></button>
                             <button class="t-list-toggle" id="btnSimT" aria-pressed="false" hidden data-i18n-title="ui.tour.simTitle" title="Figer la partie et jouer une suite de coups sur l'échiquier (le Phantom ne suit pas)"><i class="fas fa-flask"></i> <span data-i18n="ui.tour.sim">Simuler</span></button>
                             <div class="t-vol" id="tVolT">
                                 <button type="button" class="t-list-toggle t-vol__btn" data-tvol-mute data-i18n-title="ui.mute" title="Couper le son"><i class="fas fa-volume-up"></i></button>

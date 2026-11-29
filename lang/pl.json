@@ -911,6 +911,13 @@
       "camDenied": "Przeglądarka odmówiła dostępu do kamery",
       "camMissing": "Nie znaleziono kamery",
       "camNoSupport": "Kamera: użyj Chrome lub Edge, by transmitować"
+    },
+    "gsearch": {
+      "ph": "Wymuś partię: gracz, turniej…",
+      "none": "Brak partii na żywo",
+      "noMatch": "Nie znaleziono partii",
+      "force": "Wymuś tę partię",
+      "move": "ruch {n}"
     }
   },
   "newInfo": {

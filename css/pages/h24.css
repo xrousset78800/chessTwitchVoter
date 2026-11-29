@@ -888,3 +888,17 @@ body #page-h24 #h24-wheel-area.wheel-area--band:not(.is-spinning):not(.is-soon):
 .h24-vlist { display: flex; flex-direction: column; padding: 4px 2px; }
 .h24-vlist > .live-card { margin: 0; }
 .h24-vlist .tv-list { max-height: 420px; }
+
+/* Régie : imposer une partie en direct (recherche, pendant le vote du mode ou de la partie) */
+.h24-gsearch { margin-top: 10px; padding-top: 10px; border-top: 1px dashed rgba(255, 255, 255, 0.15); display: flex; flex-direction: column; gap: 6px; }
+.h24-gsearch[hidden] { display: none; }
+.h24-gsearch__field { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 4px; background: rgba(0, 0, 0, 0.25); color: rgba(255, 255, 255, 0.55); }
+.h24-gsearch__field:focus-within { border-color: var(--accent); }
+.h24-gsearch__field input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: #fff; font-size: 0.85rem; }
+.h24-gsearch__list { display: flex; flex-direction: column; gap: 4px; max-height: 260px; overflow-y: auto; }
+.h24-gsearch__item { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 6px 10px; border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 4px; background: rgba(255, 255, 255, 0.04); color: #fff; text-align: left; cursor: pointer; }
+.h24-gsearch__item:hover, .h24-gsearch__item:focus-visible { border-color: var(--accent); background: rgba(255, 138, 61, 0.12); }
+.h24-gsearch__players { font-size: 0.85rem; }
+.h24-gsearch__players b { color: var(--accent); font-size: 0.75rem; }
+.h24-gsearch__players small, .h24-gsearch__meta { color: rgba(255, 255, 255, 0.55); font-size: 0.72rem; }
+.h24-gsearch__empty { margin: 0; font-size: 0.75rem; color: rgba(255, 255, 255, 0.5); }

@@ -203,6 +203,8 @@ const H24Page = {
             if (e.target.closest('[data-h24-signup]')) { this.socket?.emit('h24:signup'); return; }
             const pw = e.target.closest('[data-h24-winner]');
             if (pw) { if (!pw.disabled) this.socket?.emit('h24:winner', { pick: pw.dataset.h24Winner }); return; }
+            const fg = e.target.closest('[data-h24-force-game]');
+            if (fg) { this.socket?.emit('h24:forceGame', { id: fg.dataset.h24ForceGame }); return; }
             const fp = e.target.closest('[data-h24-force]');
             if (fp) { this.socket?.emit('h24:force', { phase: fp.dataset.h24Force }); return; }
             if (e.target.closest('[data-h24-quit]')) { this.socket?.emit('h24:quit'); return; }
@@ -1587,6 +1589,7 @@ const H24Page = {
         if (modal) modal.hidden = inGame;
         $('page-h24')?.classList.toggle('has-h24-modal', !inGame);
         slot.hidden = !inGame;
+        this.renderGameSearch();
         if (inGame) this.renderPlay();
         else {
             card.innerHTML = this.cardHtml();
@@ -1927,6 +1930,50 @@ const H24Page = {
                 : `<span class="vote-ticker__pic" style="background:${nameColor(r.u)}">${r.v === 'bot' ? '<i class="fas fa-robot"></i>' : esc((r.u || '?')[0].toUpperCase())}</span>`;
             return `<li>${pic}<b data-look-name="${esc(r.u)}" style="color:${nameColor(r.u)}">${esc(r.u)}</b><span class="h24-card__vc">${esc(r.c != null ? choiceLabel(b.id, r.c) : voted)}</span></li>`;
         }).join('')}</ul>`;
+    },
+
+    /** Régie : recherche parmi toutes les parties en direct pendant les votes entre deux parties, un clic l'impose */
+    renderGameSearch() {
+        const box = $('h24-gsearch');
+        if (!box) return;
+        const b = this.state?.ballot;
+        const on = !!this.me.regie && ['voteMode', 'voteOptions'].includes(this.state?.phase) && !!b
+            && (b.winner === undefined || b.winner === null) && !b.loading;
+        box.hidden = !on;
+        if (!on) { clearInterval(this.gsearchTimer); this.gsearchTimer = 0; return; }
+        const input = $('h24-gsearch-q');
+        if (!input._bound) {
+            input._bound = true;
+            input.addEventListener('input', () => this.paintGameSearch());
+            input.addEventListener('keydown', (e) => {
+                if (e.key !== 'Enter') return;
+                e.preventDefault();
+                $('h24-gsearch-list')?.querySelector('[data-h24-force-game]')?.click();
+            });
+        }
+        if (!this.gsearchTimer) {
+            const load = () => this.socket?.emit('h24:games', {}, (r) => { this.gsearchGames = r?.games || []; this.paintGameSearch(); });
+            load();
+            this.gsearchTimer = setInterval(load, 30000);
+        }
+    },
+
+    paintGameSearch() {
+        const list = $('h24-gsearch-list');
+        if (!list) return;
+        const norm = (v) => String(v ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+        const words = norm($('h24-gsearch-q')?.value).split(/\s+/).filter(Boolean);
+        const all = this.gsearchGames;
+        if (!words.length || !all) { list.innerHTML = all && !all.length ? `<p class="h24-gsearch__empty">${esc(t('h24.gsearch.none', null, 'Aucune partie en direct'))}</p>` : ''; return; }
+        const hay = (g) => norm([g.white?.name, g.white?.title, g.black?.name, g.black?.title, g.event, g.round && `r${g.round}`].join(' '));
+        const found = all.filter(g => { const h = hay(g); return words.every(w => h.includes(w)); });
+        const side = (p) => `${p?.title ? `<b>${esc(p.title)}</b> ` : ''}${esc(p?.name || '?')}${p?.elo ? ` <small>${esc(p.elo)}</small>` : ''}`;
+        const tcOf = (v) => { const m = String(v || '').replace(/^\d+\//, '').match(/^(\d+)(?:\+(\d+))?/); return m ? `${Math.round(Number(m[1]) / 60)}′${m[2] ? `+${m[2]}″` : ''}` : ''; };
+        list.innerHTML = found.length ? found.slice(0, 12).map(g => `<button type="button" class="h24-gsearch__item" data-h24-force-game="${esc(g.id)}" title="${esc(t('h24.gsearch.force', null, 'Imposer cette partie'))}">
+                <span class="h24-gsearch__players">${side(g.white)} – ${side(g.black)}</span>
+                <span class="h24-gsearch__meta">${esc(g.event)}${g.round ? ` · R${esc(g.round)}` : ''}${tcOf(g.tc) ? ` · ${esc(tcOf(g.tc))}` : ''} · ${esc(t('h24.gsearch.move', { n: g.move }, `coup ${g.move}`))}</span>
+            </button>`).join('') + (found.length > 12 ? `<p class="h24-gsearch__empty">+${found.length - 12}</p>` : '')
+            : `<p class="h24-gsearch__empty">${esc(t('h24.gsearch.noMatch', null, 'Aucune partie trouvée'))}</p>`;
     },
 
     cardHtml() {
