@@ -556,6 +556,10 @@ body #page-h24 #h24-wheel-area.wheel-area--band:not(.is-spinning):not(.is-soon):
 .h24-live.is-float #h24-live-mode { margin-left: auto; }
 .h24-live.is-float.is-dragging { opacity: 0.9; }
 .h24-live.is-float.is-dragging .h24-live__frame { pointer-events: none; }
+/* Même cadrage que sur l'échiquier : vidéo recadrée au carré */
+.h24-live.is-float .h24-live__frame { aspect-ratio: 1 / 1; overflow: hidden; }
+.h24-live.is-float .h24-live__frame iframe { position: absolute; top: 0; left: 50%; width: calc(100% * 16 / 9); height: 100%; transform: translateX(-50%); }
+.h24-live.is-float .h24-live__cam { object-fit: cover; }
 
 .h24-choices.is-decided .h24-choice.is-winner { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
 .h24-choices.is-decided .h24-choice.is-winner::before { background: rgba(255, 138, 61, 0.22); }
