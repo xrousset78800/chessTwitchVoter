@@ -1002,7 +1002,9 @@
       "camTaken": "Diffusion reprise par un autre onglet",
       "camDenied": "Accès à la caméra refusé par le navigateur",
       "camMissing": "Caméra introuvable",
-      "camNoSupport": "Caméra : utilise Chrome ou Edge pour diffuser"
+      "camNoSupport": "Caméra : utilise Chrome ou Edge pour diffuser",
+      "camFlipV": "Inverser verticalement",
+      "camFlipH": "Inverser horizontalement"
     },
     "gsearch": {
       "ph": "Imposer une partie : joueur, tournoi…",

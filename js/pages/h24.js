@@ -80,7 +80,7 @@ const H24Page = {
     socket: null,
     regie: { live: false, channel: loadRegie().channel || '', hidden: !!loadRegie().hidden },
     // Caméra de la régie (émission) et lecteur de la vue réelle (réception)
-    cam: { deviceId: loadCam().deviceId || '', quality: CAM_QUALITIES[loadCam().quality] ? loadCam().quality : 'mid', zoom: Math.min(CAM_ZOOM.max, Math.max(CAM_ZOOM.min, Number(loadCam().zoom) || 1)), error: '', devices: null },
+    cam: { deviceId: loadCam().deviceId || '', quality: CAM_QUALITIES[loadCam().quality] ? loadCam().quality : 'mid', zoom: Math.min(CAM_ZOOM.max, Math.max(CAM_ZOOM.min, Number(loadCam().zoom) || 1)), flipV: !!loadCam().flipV, flipH: !!loadCam().flipH, error: '', devices: null },
     camSender: null,
     camPlayer: null,
     camWatching: false,
@@ -719,6 +719,13 @@ const H24Page = {
             this.renderRegie(true);
             return;
         }
+        if (action === 'flipV' || action === 'flipH') {
+            this.cam[action] = !this.cam[action];
+            this.saveCam();
+            this.camSender?.setFlip(this.cam.flipV, this.cam.flipH);
+            this.renderRegie(true);
+            return;
+        }
         if (action === 'connect') {
             if (!p) return;
             await p.connect();
@@ -857,6 +864,8 @@ const H24Page = {
                     <input type="range" data-h24-cam-zoom min="${CAM_ZOOM.min}" max="${CAM_ZOOM.max}" step="${CAM_ZOOM.step}" value="${this.cam.zoom}">
                     <span data-h24-cam-zoom-val>${this.zoomLabel()}</span>
                 </label>
+                <button type="button" class="btn btn--sm${this.cam.flipV ? ' btn--primary' : ''}" data-h24-regie="flipV" aria-pressed="${this.cam.flipV}" title="${esc(t('h24.regie.camFlipV', null, 'Inverser verticalement'))}"><i class="fas fa-arrows-alt-v"></i></button>
+                <button type="button" class="btn btn--sm${this.cam.flipH ? ' btn--primary' : ''}" data-h24-regie="flipH" aria-pressed="${this.cam.flipH}" title="${esc(t('h24.regie.camFlipH', null, 'Inverser horizontalement'))}"><i class="fas fa-arrows-alt-h"></i></button>
                 <button type="button" class="btn btn--sm${camLive ? ' btn--primary' : ''}" data-h24-regie="cam"><i class="fas fa-${camLive ? 'stop' : 'camera'}"></i> ${esc(camLive ? t('h24.regie.camStop', null, 'Arrêter la caméra') : t('h24.regie.camStart', null, 'Diffuser ma caméra'))}</button>
             </div>
             <div class="h24-regie__hint">${hint}</div>`;
@@ -880,7 +889,7 @@ const H24Page = {
     },
 
     saveCam() {
-        try { localStorage.setItem('h24Cam', JSON.stringify({ deviceId: this.cam.deviceId, quality: this.cam.quality, zoom: this.cam.zoom })); } catch {}
+        try { localStorage.setItem('h24Cam', JSON.stringify({ deviceId: this.cam.deviceId, quality: this.cam.quality, zoom: this.cam.zoom, flipV: this.cam.flipV, flipH: this.cam.flipH })); } catch {}
     },
 
     setCamPref(name, value) {
@@ -906,7 +915,7 @@ const H24Page = {
         this.camSender.setSocket(this.socket);
         this.cam.error = '';
         try {
-            await this.camSender.start({ deviceId: this.cam.deviceId, quality: this.cam.quality, zoom: this.cam.zoom });
+            await this.camSender.start({ deviceId: this.cam.deviceId, quality: this.cam.quality, zoom: this.cam.zoom, flipV: this.cam.flipV, flipH: this.cam.flipH });
             this.cam.devices = await listCameras();   // les noms des caméras sont visibles une fois l'accès accordé
         } catch (e) {
             this.cam.error = e?.name === 'NotAllowedError' ? t('h24.regie.camDenied', null, 'Accès à la caméra refusé par le navigateur')

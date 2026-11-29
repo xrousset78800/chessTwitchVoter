@@ -910,7 +910,9 @@
       "camTaken": "Un'altra scheda ha preso la trasmissione",
       "camDenied": "Accesso alla videocamera negato dal browser",
       "camMissing": "Videocamera non trovata",
-      "camNoSupport": "Videocamera: usa Chrome o Edge per trasmettere"
+      "camNoSupport": "Videocamera: usa Chrome o Edge per trasmettere",
+      "camFlipV": "Capovolgi verticalmente",
+      "camFlipH": "Capovolgi orizzontalmente"
     },
     "gsearch": {
       "ph": "Imponi una partita: giocatore, torneo…",

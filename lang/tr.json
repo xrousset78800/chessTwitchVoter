@@ -910,7 +910,9 @@
       "camTaken": "Yayını başka bir sekme devraldı",
       "camDenied": "Kamera erişimi tarayıcı tarafından reddedildi",
       "camMissing": "Kamera bulunamadı",
-      "camNoSupport": "Kamera: yayın için Chrome veya Edge kullan"
+      "camNoSupport": "Kamera: yayın için Chrome veya Edge kullan",
+      "camFlipV": "Dikey çevir",
+      "camFlipH": "Yatay çevir"
     },
     "gsearch": {
       "ph": "Oyun seç: oyuncu, turnuva…",

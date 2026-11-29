@@ -910,7 +910,9 @@
       "camTaken": "Inna karta przejęła transmisję",
       "camDenied": "Przeglądarka odmówiła dostępu do kamery",
       "camMissing": "Nie znaleziono kamery",
-      "camNoSupport": "Kamera: użyj Chrome lub Edge, by transmitować"
+      "camNoSupport": "Kamera: użyj Chrome lub Edge, by transmitować",
+      "camFlipV": "Odwróć w pionie",
+      "camFlipH": "Odwróć w poziomie"
     },
     "gsearch": {
       "ph": "Wymuś partię: gracz, turniej…",

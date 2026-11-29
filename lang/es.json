@@ -910,7 +910,9 @@
       "camTaken": "Otra pestaña ha tomado la emisión",
       "camDenied": "El navegador ha denegado el acceso a la cámara",
       "camMissing": "Cámara no encontrada",
-      "camNoSupport": "Cámara: usa Chrome o Edge para emitir"
+      "camNoSupport": "Cámara: usa Chrome o Edge para emitir",
+      "camFlipV": "Voltear verticalmente",
+      "camFlipH": "Voltear horizontalmente"
     },
     "gsearch": {
       "ph": "Imponer una partida: jugador, torneo…",

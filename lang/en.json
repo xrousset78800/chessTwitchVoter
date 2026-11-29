@@ -1002,7 +1002,9 @@
       "camTaken": "Another tab took over the stream",
       "camDenied": "Camera access denied by the browser",
       "camMissing": "Camera not found",
-      "camNoSupport": "Camera: use Chrome or Edge to stream"
+      "camNoSupport": "Camera: use Chrome or Edge to stream",
+      "camFlipV": "Flip vertically",
+      "camFlipH": "Flip horizontally"
     },
     "gsearch": {
       "ph": "Force a game: player, event…",

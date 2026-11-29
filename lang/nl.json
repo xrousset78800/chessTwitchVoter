@@ -910,7 +910,9 @@
       "camTaken": "Een ander tabblad heeft de stream overgenomen",
       "camDenied": "Cameratoegang geweigerd door de browser",
       "camMissing": "Camera niet gevonden",
-      "camNoSupport": "Camera: gebruik Chrome of Edge om te streamen"
+      "camNoSupport": "Camera: gebruik Chrome of Edge om te streamen",
+      "camFlipV": "Verticaal spiegelen",
+      "camFlipH": "Horizontaal spiegelen"
     },
     "gsearch": {
       "ph": "Partij opleggen: speler, toernooi…",

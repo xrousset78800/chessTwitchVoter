@@ -910,7 +910,9 @@
       "camTaken": "Outra aba assumiu a transmissão",
       "camDenied": "Acesso à câmera negado pelo navegador",
       "camMissing": "Câmera não encontrada",
-      "camNoSupport": "Câmera: use o Chrome ou o Edge para transmitir"
+      "camNoSupport": "Câmera: use o Chrome ou o Edge para transmitir",
+      "camFlipV": "Inverter verticalmente",
+      "camFlipH": "Inverter horizontalmente"
     },
     "gsearch": {
       "ph": "Impor uma partida: jogador, torneio…",

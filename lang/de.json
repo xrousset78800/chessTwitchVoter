@@ -910,7 +910,9 @@
       "camTaken": "Ein anderer Tab hat den Stream übernommen",
       "camDenied": "Kamerazugriff vom Browser verweigert",
       "camMissing": "Kamera nicht gefunden",
-      "camNoSupport": "Kamera: Nutze Chrome oder Edge zum Streamen"
+      "camNoSupport": "Kamera: Nutze Chrome oder Edge zum Streamen",
+      "camFlipV": "Vertikal spiegeln",
+      "camFlipH": "Horizontal spiegeln"
     },
     "gsearch": {
       "ph": "Partie festlegen: Spieler, Turnier…",

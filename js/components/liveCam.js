@@ -59,7 +59,7 @@ export class CamSender {
 
     setSocket(socket) { this.socket = socket; }
 
-    async start({ deviceId = '', quality = 'mid', zoom = 1 } = {}) {
+    async start({ deviceId = '', quality = 'mid', zoom = 1, flipV = false, flipH = false } = {}) {
         this.stop(true);
         const q = CAM_QUALITIES[quality] || CAM_QUALITIES.mid;
         if (!camSupported.send()) throw new Error('Navigateur sans WebCodecs : utilise Chrome ou Edge');
@@ -92,6 +92,7 @@ export class CamSender {
         this.info = { width, height, fps: q.fps, codec: cfg.codec.startsWith('avc1') ? 'H.264' : 'VP8', label: track.label };
         this.zoomCaps = (() => { try { return track.getCapabilities?.().zoom || null; } catch { return null; } })();
         this.crop = 1;
+        this.setFlip(flipV, flipH);
         await this.setZoom(zoom);
 
         this.encoder = new VideoEncoder({
@@ -150,14 +151,23 @@ export class CamSender {
         return this.info?.zoom;
     }
 
-    /** Image recadrée au centre (zoom numérique), aux dimensions de l'encodeur */
+    /** Caméra posée à l'envers : image retournée avant compression (les viewers la voient à l'endroit) */
+    setFlip(v, h) {
+        this.flipV = !!v;
+        this.flipH = !!h;
+        this.needKey = true;
+    }
+
+    /** Image recadrée au centre (zoom numérique) et retournée si demandé, aux dimensions de l'encodeur */
     cropped(frame) {
         const w = this.cfg.width, h = this.cfg.height;
         if (!this.canvas) { this.canvas = new OffscreenCanvas(w, h); this.ctx2d = this.canvas.getContext('2d'); }
         if (this.canvas.width !== w || this.canvas.height !== h) { this.canvas.width = w; this.canvas.height = h; }
         const fw = frame.displayWidth, fh = frame.displayHeight;
         const sw = fw / this.crop, sh = fh / this.crop;
+        this.ctx2d.setTransform(this.flipH ? -1 : 1, 0, 0, this.flipV ? -1 : 1, this.flipH ? w : 0, this.flipV ? h : 0);
         this.ctx2d.drawImage(frame, (fw - sw) / 2, (fh - sh) / 2, sw, sh, 0, 0, w, h);
+        this.ctx2d.setTransform(1, 0, 0, 1, 0, 0);
         return new VideoFrame(this.canvas, { timestamp: frame.timestamp });
     }
 
@@ -181,7 +191,7 @@ export class CamSender {
             if (key) { this.lastKey = now; this.needKey = false; }
             this.capAt.set(frame.timestamp, Date.now());
             if (this.capAt.size > 60) this.capAt.delete(this.capAt.keys().next().value);
-            if (this.crop > 1.001) {
+            if (this.crop > 1.001 || this.flipV || this.flipH) {
                 const out = this.cropped(frame);
                 try { enc.encode(out, { keyFrame: key }); } finally { out.close(); }
             } else enc.encode(frame, { keyFrame: key });
