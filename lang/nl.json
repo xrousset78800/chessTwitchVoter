@@ -920,7 +920,8 @@
       "noMatch": "Geen partij gevonden",
       "force": "Deze partij opleggen",
       "move": "zet {n}"
-    }
+    },
+    "guestHint": "Je speelt als gast: je stemmen tellen, maar zonder pionnen of ranglijst."
   },
   "newInfo": {
     "live": {

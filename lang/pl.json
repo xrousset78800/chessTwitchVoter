@@ -920,7 +920,8 @@
       "noMatch": "Nie znaleziono partii",
       "force": "Wymuś tę partię",
       "move": "ruch {n}"
-    }
+    },
+    "guestHint": "Grasz jako gość: twoje głosy się liczą, ale bez pionków i rankingu."
   },
   "newInfo": {
     "live": {

@@ -906,3 +906,7 @@ body #page-h24 #h24-wheel-area.wheel-area--band:not(.is-spinning):not(.is-soon):
 .h24-gsearch__players b { color: var(--accent); font-size: 0.75rem; }
 .h24-gsearch__players small, .h24-gsearch__meta { color: rgba(255, 255, 255, 0.55); font-size: 0.72rem; }
 .h24-gsearch__empty { margin: 0; font-size: 0.75rem; color: rgba(255, 255, 255, 0.5); }
+
+/* Vidéo incrustée affichée : les flèches (vote, tirage, dernier coup) s'effacent avec l'échiquier */
+#h24-board-wrap .board-annotations { transition: opacity 0.2s ease-out; }
+#h24-board-wrap:has(> .h24-live.is-overlay:not(.is-board-busy):not(.is-folded):not([hidden])) .board-annotations { opacity: 0; }

@@ -1012,7 +1012,8 @@
       "noMatch": "No game found",
       "force": "Force this game",
       "move": "move {n}"
-    }
+    },
+    "guestHint": "You're playing as a guest: your votes count, but no pawns or leaderboard."
   },
   "newInfo": {
     "live": {

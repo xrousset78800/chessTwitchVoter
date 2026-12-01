@@ -920,7 +920,8 @@
       "noMatch": "Ninguna partida encontrada",
       "force": "Imponer esta partida",
       "move": "jugada {n}"
-    }
+    },
+    "guestHint": "Juegas como invitado: tus votos cuentan, pero sin peones ni clasificación."
   },
   "newInfo": {
     "live": {

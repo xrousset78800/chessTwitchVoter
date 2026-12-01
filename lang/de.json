@@ -920,7 +920,8 @@
       "noMatch": "Keine Partie gefunden",
       "force": "Diese Partie festlegen",
       "move": "Zug {n}"
-    }
+    },
+    "guestHint": "Du spielst als Gast: Deine Stimmen zählen, aber ohne Bauern und Rangliste."
   },
   "newInfo": {
     "live": {

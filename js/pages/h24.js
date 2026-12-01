@@ -76,6 +76,9 @@ function phantomStatus(live) {
 const loadRegie = () => { try { return JSON.parse(localStorage.getItem('h24Regie')) || {}; } catch { return {}; } };
 const loadCam = () => { try { return JSON.parse(localStorage.getItem('h24Cam')) || {}; } catch { return {}; } };
 
+// Coup animé sur l'échiquier (déplacement de chessboard.js + marge) : la vidéo incrustée ne revient qu'après
+const LIVE_ANIM_MS = 750;
+
 const H24Page = {
     socket: null,
     regie: { live: false, channel: loadRegie().channel || '', hidden: !!loadRegie().hidden },
@@ -139,10 +142,22 @@ const H24Page = {
         return twitchAuth.token || null;
     },
 
+    /** Sans compte Twitch : un identifiant d'invité gardé dans ce navigateur (le serveur en fait « anonyme#xxxxx ») */
+    guestId() {
+        let id = null;
+        try { id = localStorage.getItem('h24Guest'); } catch {}
+        if (!/^[a-z0-9]{5}$/.test(id || '')) {
+            id = Array.from({ length: 5 }, () => '0123456789abcdefghijklmnopqrstuvwxyz'[Math.floor(Math.random() * 36)]).join('');
+            try { localStorage.setItem('h24Guest', id); } catch {}
+        }
+        return id;
+    },
+    joinData() { return { token: this.token(), guest: this.guestId() }; },
+
     connect() {
         const socket = io({ transports: ['websocket', 'polling'] });
         this.socket = socket;
-        const join = () => socket.emit('h24:join', { token: this.token() });
+        const join = () => socket.emit('h24:join', this.joinData());
         socket.on('connect', () => { this.camWatching = false; join(); this.renderLive(); });
         // Vue réelle par la caméra de la régie
         socket.on('h24:cam:cfg', (cfg) => this.camPlayer?.configure(cfg));
@@ -190,7 +205,7 @@ const H24Page = {
         this.clock = setInterval(() => { this.renderClock(); this.regieTick(); this.camTick(); }, 250);
         if (!this._authBound) {
             this._authBound = true;
-            window.addEventListener('twitchAuthChange', () => { if (this.socket?.connected) this.socket.emit('h24:join', { token: this.token() }); });
+            window.addEventListener('twitchAuthChange', () => { if (this.socket?.connected) this.socket.emit('h24:join', this.joinData()); });
         }
     },
 
@@ -549,6 +564,8 @@ const H24Page = {
             // L'échiquier bouge (coup, nouvelle partie, retournement) : on le montre, puis la vidéo revient en fondu
             // Phantom branché : il va déplacer les pièces, la caméra passe tout de suite (sans attendre qu'il le signale)
             if (this.boardFen != null) this._livePhSoon = Date.now() + 2000;
+            // La pièce glisse encore sur l'échiquier : la vidéo attend qu'elle soit posée (animation + petite marge)
+            if (this.boardFen != null) this._liveAnimUntil = Date.now() + LIVE_ANIM_MS;
             this.liveBusy(2500, false, 0);
             this.boardKey = key;
             this.boardFen = fen;
@@ -974,12 +991,12 @@ const H24Page = {
         if (this._livePh === 'busy' && ph !== 'busy') { this._livePhTail = now + 250; this._livePhSoon = 0; }
         this._livePh = ph;
         const board = phantom
-            ? !(ph === 'busy' || now < (this._livePhTail || 0) || now < (this._livePhSoon || 0)) || this.revealing || now < (this._liveHoldUntil || 0)
+            ? !(ph === 'busy' || now < (this._livePhTail || 0) || now < (this._livePhSoon || 0)) || this.revealing || now < (this._liveHoldUntil || 0) || now < (this._liveAnimUntil || 0)
             : now < (this._liveBusyUntil || 0);
         box.classList.toggle('is-board-busy', board);
         box.classList.toggle('is-phantom', phantom);
         clearTimeout(this._liveBusyT);
-        const next = [this._liveBusyUntil, this._liveHoldUntil, this._livePhTail, this._livePhSoon].filter(x => x > now);
+        const next = [this._liveBusyUntil, this._liveHoldUntil, this._livePhTail, this._livePhSoon, this._liveAnimUntil].filter(x => x > now);
         if (next.length) this._liveBusyT = setTimeout(() => this.liveSync(), Math.min(...next) - now + 30);
     },
 
@@ -1566,8 +1583,11 @@ const H24Page = {
         if (!el) return;
         const s = this.state;
         const login = this.me.login;
+        // Invité : il vote comme tout le monde, mais sans pions ni classement
+        const guest = this.me.guest ? `<p class="h24-account__hint">${esc(t('h24.guestHint', null, 'Tu joues en invité : tes votes comptent, mais sans pions ni classement.'))}</p>
+                <button type="button" class="btn btn--sm btn--twitch h24-account__btn" data-h24-login><i class="fab fa-twitch"></i> ${esc(t('h24.login', null, 'Se connecter avec Twitch'))}</button>` : '';
         if (s?.mode === 'predict' && login) {
-            el.innerHTML = `<p class="h24-account__me"><strong>${esc(login)}</strong> · ${esc(t('h24.pred.pts', { n: this.me.pts || 0 }, `${this.me.pts || 0} pts`))}</p>`;
+            el.innerHTML = `<p class="h24-account__me"><strong>${esc(login)}</strong>${this.me.guest ? '' : ' · ' + esc(t('h24.pred.pts', { n: this.me.pts || 0 }, `${this.me.pts || 0} pts`))}</p>${guest}`;
             return;
         }
         if (!login) {
@@ -1580,10 +1600,10 @@ const H24Page = {
         if (team) {
             const label = s?.mode === 'rush' ? t('h24.inGame', null, 'Tu joues') : t(team === 'w' ? 'h24.inWhite' : 'h24.inBlack', null, team === 'w' ? 'Tu joues les Blancs' : 'Tu joues les Noirs');
             el.innerHTML = `<p class="h24-account__me h24-account__me--${team}"><strong>${esc(login)}</strong> · ${esc(label)}</p>
-                <button type="button" class="btn btn--ghost btn--sm h24-account__btn" data-h24-quit>${esc(t('h24.quit', null, 'Quitter la partie'))}</button>`;
+                <button type="button" class="btn btn--ghost btn--sm h24-account__btn" data-h24-quit>${esc(t('h24.quit', null, 'Quitter la partie'))}</button>${guest}`;
         } else {
             el.innerHTML = `<p class="h24-account__me"><strong>${esc(login)}</strong> · ${esc(t('h24.spectator', null, 'Spectateur'))}</p>
-                ${canJoin ? `<button type="button" class="btn btn--sm btn--primary h24-account__btn" data-h24-signup><i class="fas fa-user-plus"></i> ${esc(t('h24.join', null, 'Rejoindre'))}</button>` : `<p class="h24-account__hint">${esc(t('h24.joinLater', null, 'Les inscriptions ouvrent après les votes.'))}</p>`}`;
+                ${canJoin ? `<button type="button" class="btn btn--sm btn--primary h24-account__btn" data-h24-signup><i class="fas fa-user-plus"></i> ${esc(t('h24.join', null, 'Rejoindre'))}</button>` : `<p class="h24-account__hint">${esc(t('h24.joinLater', null, 'Les inscriptions ouvrent après les votes.'))}</p>`}${guest}`;
         }
     },
 

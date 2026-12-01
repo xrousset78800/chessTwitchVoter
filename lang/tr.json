@@ -920,7 +920,8 @@
       "noMatch": "Oyun bulunamadı",
       "force": "Bu oyunu seç",
       "move": "hamle {n}"
-    }
+    },
+    "guestHint": "Misafir olarak oynuyorsun: oyların sayılır ama piyon ve sıralama yok."
   },
   "newInfo": {
     "live": {

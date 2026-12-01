@@ -1012,7 +1012,8 @@
       "noMatch": "Aucune partie trouvée",
       "force": "Imposer cette partie",
       "move": "coup {n}"
-    }
+    },
+    "guestHint": "Tu joues en invité : tes votes comptent, mais sans pions ni classement."
   },
   "newInfo": {
     "live": {

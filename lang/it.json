@@ -920,7 +920,8 @@
       "noMatch": "Nessuna partita trovata",
       "force": "Imponi questa partita",
       "move": "mossa {n}"
-    }
+    },
+    "guestHint": "Giochi come ospite: i tuoi voti contano, ma senza pedoni né classifica."
   },
   "newInfo": {
     "live": {

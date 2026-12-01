@@ -31,6 +31,11 @@ const CAM = {
     codec: /^(avc1\.[0-9A-Fa-f]{6}|vp8)$/
 };
 const LOGIN_RE = /^[a-z0-9_]{2,25}$/;
+/** Visiteurs sans compte Twitch : « anonyme#xxxxx » (le # évite toute collision avec un vrai pseudo ;
+ *  pas de pions, pas d'avatar, pas de classement) */
+const GUEST_RE = /^anonyme#[a-z0-9]{5}$/;
+const canVoteAs = (l) => LOGIN_RE.test(l || '') || GUEST_RE.test(l || '');
+const GUESTS_PER_IP = 3;
 const ALL_VOTED_MS = 3000;        // toute l'équipe a voté : fin du tour anticipée
 // Tirage au sort : temps laissé à la roue, selon la vitesse votée (animation + coup tiré montré ~1,5 s)
 const SPIN_REVEAL_MS = { fast: 4500, normal: 7500, slow: 11500 };
@@ -235,7 +240,7 @@ module.exports = function station({ io, verifyTwitchToken, dataDir, log = consol
         const keep = (x) => (bots || !x.bots) && (!days || x.at >= now - days * 86400000);
         const games = statsDb.games.filter(keep);
         const ballots = statsDb.ballots.filter(keep);
-        const human = (l) => !!l && !/^(bot_|sim_)/.test(l);
+        const human = (l) => !!l && !/^(bot_|sim_)/.test(l) && !GUEST_RE.test(l);
         const top = (map, n = 10) => [...map.entries()].sort((a, b) => b[1] - a[1]).slice(0, n).map(([k, v]) => ({ k, n: v }));
         const inc = (map, k, n = 1) => map.set(k, (map.get(k) || 0) + n);
 
@@ -442,6 +447,7 @@ module.exports = function station({ io, verifyTwitchToken, dataDir, log = consol
         sock.emit('h24:me', {
             login,
             regie: !!login && REGIE.has(login),
+            guest: GUEST_RE.test(login || ''),
             team: login ? teamOf(login) : null,
             votes: login && s.game ? s.game.votes.get(login) || [] : [],
             maxVotes: s.options.votes || 1,
@@ -1162,7 +1168,7 @@ module.exports = function station({ io, verifyTwitchToken, dataDir, log = consol
     /** Devinette du coup suivant : une par coup, elle se change */
     function guessMove(login, text, via, lang = 'en') {
         const g = s.game;
-        if (s.phase !== 'play' || !g?.predict || g.result || !LOGIN_RE.test(login || '')) return false;
+        if (s.phase !== 'play' || !g?.predict || g.result || !canVoteAs(login)) return false;
         const m = Notation.match(g.chess.moves({ verbose: true }), text, Notation.PIECES[lang] ? lang : 'en');
         if (!m) return false;
         if (g.votes.get(login)?.[0] === m.san) return true;
@@ -1180,7 +1186,7 @@ module.exports = function station({ io, verifyTwitchToken, dataDir, log = consol
     /** Pronostic du vainqueur : une seule fois, il ne se change pas */
     function pickWinner(login, w) {
         const g = s.game;
-        if (s.phase !== 'play' || !g?.predict || g.result || !LOGIN_RE.test(login || '') || !['w', 'd', 'b'].includes(w)) return false;
+        if (s.phase !== 'play' || !g?.predict || g.result || !canVoteAs(login) || !['w', 'd', 'b'].includes(w)) return false;
         if (g.winners.has(login)) return false;
         g.winners.set(login, { w, ply: g.history.length });
         scoreOf(g, login);
@@ -1268,7 +1274,7 @@ module.exports = function station({ io, verifyTwitchToken, dataDir, log = consol
     // ------------------------------------------------------------------ entrées (web aujourd'hui, chat Twitch demain)
     /** Inscription : l'équipe la moins nombreuse (rush : une seule équipe) ; possible en pleine partie */
     function join(login) {
-        if (!LOGIN_RE.test(login || '') || teamOf(login) || s.mode === 'predict' || s.mode === 'classic') return false;
+        if (!canVoteAs(login) || teamOf(login) || s.mode === 'predict' || s.mode === 'classic') return false;
         const side = s.mode === 'rush' ? 'w' : s.mode === 'bot' ? s.vsSide
             : s.teams.w.length === s.teams.b.length ? pick(['w', 'b'])
             : s.teams.w.length < s.teams.b.length ? 'w' : 'b';
@@ -1367,7 +1373,7 @@ module.exports = function station({ io, verifyTwitchToken, dataDir, log = consol
     }
     function voteBallot(login, choice, via) {
         const b = s.ballot;
-        if (!b || b.loading || b.winner !== undefined || !LOGIN_RE.test(login || '')) return false;
+        if (!b || b.loading || b.winner !== undefined || !canVoteAs(login)) return false;
         const c = b.choices.find(x => String(x) === String(choice));
         if (c === undefined) return false;
         b.votes.set(login, c);
@@ -1504,6 +1510,18 @@ module.exports = function station({ io, verifyTwitchToken, dataDir, log = consol
         }
         try { return (await verifyTwitchToken(token)).login; } catch { return null; }
     }
+    /** Identité invitée : quelques-unes par adresse IP au plus (les onglets d'un même invité comptent pour une) */
+    const guestIp = new Map(); // socket.id -> ip
+    function guestLogin(socket, id) {
+        id = String(id || '').toLowerCase();
+        if (!/^[a-z0-9]{5}$/.test(id)) return null;
+        const login = `anonyme#${id}`;
+        const ip = String(socket.handshake.headers['x-forwarded-for'] || '').split(',')[0].trim() || socket.handshake.address || '?';
+        const others = new Set([...guestIp].filter(([sid, x]) => x === ip && sid !== socket.id).map(([sid]) => sockets.get(sid)).filter(Boolean));
+        if (!others.has(login) && others.size >= GUESTS_PER_IP) return null;
+        guestIp.set(socket.id, ip);
+        return login;
+    }
 
     /** Un onglet de la régie s'en va : s'il tenait le Phantom, la station ne l'attend plus ;
      *  plus aucun onglet de régie : la pause manuelle saute aussi (la vue réelle reste) */
@@ -1525,7 +1543,8 @@ module.exports = function station({ io, verifyTwitchToken, dataDir, log = consol
             socket.emit('h24:state', publicState());
             emitMe(socket.id);
             emit();
-            const login = await identify(data.token);
+            guestIp.delete(socket.id);
+            const login = (await identify(data.token)) || (!data.token && guestLogin(socket, data.guest));
             if (login && sockets.has(socket.id)) {
                 sockets.set(socket.id, login);
                 autoJoin(login);
@@ -1537,6 +1556,7 @@ module.exports = function station({ io, verifyTwitchToken, dataDir, log = consol
             socket.leave(ROOM);
             socket.leave(CAM_ROOM);
             sockets.delete(socket.id);
+            guestIp.delete(socket.id);
             dropRegie(socket.id);
             emit();
         });
@@ -1684,6 +1704,7 @@ module.exports = function station({ io, verifyTwitchToken, dataDir, log = consol
         });
         socket.on('disconnect', () => {
             dropRegie(socket.id);
+            guestIp.delete(socket.id);
             if (sockets.delete(socket.id)) emit();
         });
     });
@@ -1693,7 +1714,7 @@ module.exports = function station({ io, verifyTwitchToken, dataDir, log = consol
     function chatSync() {
         if (process.env.H24_CHAT === '0') return;
         const now = Date.now();
-        for (const l of sockets.values()) if (l && !l.startsWith('sim_')) chat.lastWanted.set(l, now);
+        for (const l of sockets.values()) if (l && !l.startsWith('sim_') && LOGIN_RE.test(l)) chat.lastWanted.set(l, now);
         for (const [l, at] of chat.lastWanted) if (now - at > CHAT_LINGER_MS) chat.lastWanted.delete(l);
         if (!chat.client) {
             if (!chat.lastWanted.size) return;
