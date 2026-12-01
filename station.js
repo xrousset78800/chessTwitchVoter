@@ -698,7 +698,7 @@ module.exports = function station({ io, verifyTwitchToken, dataDir, log = consol
         }
         if (!rows.length) return;
         rows.sort((a, b) => b.c - a.c);
-        g.credited = { ply: g.history.length, san, at: Date.now(), n: rows.length, coins: R.coins, rows: rows.slice(0, 8), all };
+        g.credited = { ply: g.history.length, san, at: Date.now(), n: rows.length, coins: R.coins, total: rows.reduce((a, r) => a + (r.c || 0), 0), rows: rows.slice(0, 8), all };
     }
     /** Bilan des gains de la partie : nombre de viewers crédités, total, les mieux servis */
     function earnRecap(g) {

@@ -1013,7 +1013,10 @@
       "force": "Force this game",
       "move": "move {n}"
     },
-    "guestHint": "You're playing as a guest: your votes count, but no pawns or leaderboard."
+    "guestHint": "You're playing as a guest: your votes count, but no pawns or leaderboard.",
+    "creditsViewers": "{n} viewer(s) credited",
+    "loginShort": "Log in",
+    "guestTag": "guest"
   },
   "newInfo": {
     "live": {

@@ -921,7 +921,10 @@
       "force": "Impor esta partida",
       "move": "lance {n}"
     },
-    "guestHint": "Você joga como convidado: seus votos contam, mas sem peões nem classificação."
+    "guestHint": "Você joga como convidado: seus votos contam, mas sem peões nem classificação.",
+    "creditsViewers": "{n} espectador(es) creditado(s)",
+    "loginShort": "Entrar",
+    "guestTag": "convidado"
   },
   "newInfo": {
     "live": {

@@ -910,3 +910,56 @@ body #page-h24 #h24-wheel-area.wheel-area--band:not(.is-spinning):not(.is-soon):
 /* Vidéo incrustée affichée : les flèches (vote, tirage, dernier coup) s'effacent avec l'échiquier */
 #h24-board-wrap .board-annotations { transition: opacity 0.2s ease-out; }
 #h24-board-wrap:has(> .h24-live.is-overlay:not(.is-board-busy):not(.is-folded):not([hidden])) .board-annotations { opacity: 0; }
+
+/* Coup joué : les viewers crédités prennent la place des votants quelques secondes, puis les votants reviennent */
+#h24-votes-panel > .h24-credits-slot { display: none; }
+#h24-votes-panel.is-credits > :not(.h24-credits-slot) { display: none !important; }
+#h24-votes-panel.is-credits > .h24-credits-slot { display: block; width: 100%; animation: h24CreditsIn .35s cubic-bezier(.2, 1.2, .4, 1) both; }
+#h24-votes-panel.is-credits.is-credits-out > .h24-credits-slot { animation: h24CreditsOut .3s ease-in both; }
+@keyframes h24CreditsIn { from { opacity: 0; transform: translateY(8px) scale(.98); } }
+@keyframes h24CreditsOut { to { opacity: 0; transform: translateY(-6px); } }
+.h24-credits { margin: 0; padding: 12px 14px; position: relative; overflow: hidden;
+    border-color: rgba(255, 138, 61, 0.45);
+    background: radial-gradient(120% 80% at 100% 0%, rgba(255, 138, 61, 0.16), transparent 60%), var(--bg-card, #1a1512); }
+.h24-credits .coin-pawn { width: 1em; height: 1em; vertical-align: -0.12em; }
+.h24-credits__head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.h24-credits__head > span:first-child { display: inline-flex; align-items: center; gap: 6px; color: var(--accent-light, #ffb27a); }
+.h24-credits__move { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; font: 500 0.8rem 'JetBrains Mono', monospace; color: var(--text-secondary); text-transform: none; letter-spacing: 0; }
+.h24-credits__move b { color: var(--text-primary, #fff); font-size: 0.95rem; }
+.h24-credits__move .tv-piece { width: 20px; height: 20px; }
+.h24-credits__sum { display: flex; align-items: baseline; gap: 6px; margin-bottom: 8px; color: var(--accent, #ff8a3d); }
+.h24-credits__sum b { font: 800 1.7rem/1 'JetBrains Mono', monospace; animation: h24CreditsPop .5s .15s cubic-bezier(.2, 1.6, .4, 1) both; }
+.h24-credits__sum > .coin-pawn { width: 1.3rem; height: 1.3rem; align-self: center; }
+.h24-credits__sum span { margin-left: auto; font-size: 0.78rem; color: var(--text-secondary); }
+@keyframes h24CreditsPop { from { opacity: 0; transform: scale(.5); } }
+.h24-credits__list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; }
+.h24-credits__list li { display: flex; align-items: center; gap: 8px; padding: 4px 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.03);
+    animation: h24CreditsRow .35s calc(.2s + var(--i) * 70ms) ease-out both; }
+.h24-credits__list li.is-me { background: rgba(255, 138, 61, 0.16); box-shadow: inset 2px 0 0 var(--accent, #ff8a3d); }
+@keyframes h24CreditsRow { from { opacity: 0; transform: translateX(-10px); } }
+.h24-credits__pic { flex: none; width: 24px; height: 24px; border-radius: 50%; object-fit: cover; display: inline-grid; place-items: center; font-size: 0.72rem; font-weight: 800; color: #fff; }
+.h24-credits__who { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.15; }
+.h24-credits__who b { font-size: 0.85rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.h24-credits__who small { font-size: 0.68rem; color: var(--text-muted, #7f736b); }
+.h24-credits__n { flex: none; display: inline-flex; align-items: center; gap: 3px; font: 800 0.9rem 'JetBrains Mono', monospace; color: var(--accent-light, #ffb27a); }
+.h24-credits__n.is-cap { font: 500 0.7rem Inter, sans-serif; color: var(--text-muted, #7f736b); }
+.h24-credits__more { margin: 6px 0 0; font-size: 0.75rem; color: var(--text-secondary); text-align: center; }
+@media (prefers-reduced-motion: reduce) { .h24-credits-slot, .h24-credits-slot * { animation: none !important; } }
+
+/* Compte : étiquette « invité », bouton Twitch sobre */
+.h24-account__tag { display: inline-block; margin-left: 4px; padding: 0 5px; border-radius: 2px; font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-secondary); border: 1px solid var(--border-subtle); vertical-align: 1px; cursor: help; }
+.h24-account .h24-account__tw { flex: none; padding: 3px 9px; font-size: 0.75rem; background: linear-gradient(135deg, #9146FF, #772CE8); }
+.h24-account p strong { overflow-wrap: anywhere; }
+
+/* Prédiction : panneau des devins resserré (un seul titre, lignes compactes) */
+.h24-fold__pred { flex: 1; display: flex; align-items: center; gap: 6px; }
+.h24-fold__pred .h24-team__count { margin-left: auto; font-size: 0.8rem; }
+.h24-fold__pred[hidden] { display: none; }
+#page-h24[data-mode="predict"] .h24-teams-panel > .panel__content { padding: 8px 10px; }
+#page-h24[data-mode="predict"] .h24-account { flex-wrap: nowrap; margin-bottom: 6px; gap: 6px; }
+#page-h24[data-mode="predict"] .h24-account p { font-size: 0.8rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#page-h24[data-mode="predict"] .h24-account:empty { display: none; }
+#page-h24[data-mode="predict"] .h24-pboard__list { margin: 0; gap: 1px; }
+#page-h24[data-mode="predict"] .h24-pboard__list li { padding: 2px 4px; gap: 6px; font-size: 0.8rem; }
+#page-h24[data-mode="predict"] .h24-pboard__pic { width: 18px; height: 18px; }
+#page-h24[data-mode="predict"] .h24-teams-panel > .h24-fold { padding: 9px 12px; font-size: 0.85rem; }

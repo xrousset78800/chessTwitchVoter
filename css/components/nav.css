@@ -509,3 +509,10 @@ body.game-mode .nav__page-title {
 .nav__pieces-bench { display: inline-flex; align-items: center; gap: 6px; margin: 6px 0 0; color: var(--text-secondary); font-size: 0.8rem; text-decoration: none; }
 .nav__pieces-bench i { color: var(--accent); }
 .nav__pieces-bench:hover { color: var(--text-primary); }
+
+/* Pas de compte Twitch : le badge devient le bouton violet « Connecter Twitch » */
+.nav__twitch-ico { display: none; }
+.nav__twitch:not(.is-logged) { background: linear-gradient(135deg, #9146FF, #772CE8); border-color: transparent; color: #fff; font-weight: 600; }
+.nav__twitch:not(.is-logged):hover { border-color: transparent; box-shadow: 0 4px 16px rgba(145, 70, 255, 0.4); }
+.nav__twitch:not(.is-logged) .nav__twitch-ico { display: inline-block; font-size: 1rem; }
+.nav__twitch:not(.is-logged) .status-dot { display: none; }

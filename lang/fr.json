@@ -1013,7 +1013,10 @@
       "force": "Imposer cette partie",
       "move": "coup {n}"
     },
-    "guestHint": "Tu joues en invité : tes votes comptent, mais sans pions ni classement."
+    "guestHint": "Tu joues en invité : tes votes comptent, mais sans pions ni classement.",
+    "creditsViewers": "{n} viewer(s) crédité(s)",
+    "loginShort": "Connexion",
+    "guestTag": "invité"
   },
   "newInfo": {
     "live": {

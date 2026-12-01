@@ -1466,7 +1466,17 @@ const H24Page = {
         const s = this.state;
         const el = $('h24-teams');
         if (!el) return;
-        if (s?.mode === 'predict' && s.game?.predict) {
+        // En-tête du panneau : « Équipes », ou « Devins » et leur nombre en Prédiction (plus de second titre dans le panneau)
+        const fold = document.querySelector('[data-h24-fold="teams"]');
+        const pred = s?.mode === 'predict' && !!s.game?.predict;
+        if (fold) {
+            let ph = fold.querySelector('.h24-fold__pred');
+            if (!ph) { ph = document.createElement('span'); ph.className = 'h24-fold__pred'; fold.querySelector('[data-i18n]')?.after(ph); }
+            fold.querySelector('[data-i18n]')?.toggleAttribute('hidden', pred);
+            ph.hidden = !pred;
+            if (pred) ph.innerHTML = `${esc(t('h24.pred.board', null, 'Devins'))}<span class="h24-team__count">${s.game.predict.players || 0}</span>`;
+        }
+        if (pred) {
             const board = s.game.predict.board || [];
             const items = board.map((x, i) => {
                 const pic = x.p ? `<img class="h24-pboard__pic" src="${esc(x.p)}" alt="" loading="lazy" referrerpolicy="no-referrer">`
@@ -1475,7 +1485,6 @@ const H24Page = {
                     + `<span class="h24-pboard__hits" title="${esc(t('h24.pred.hits', { n: x.hits }, `${x.hits} coup(s) trouvé(s)`))}"><i class="fas fa-bullseye"></i> ${x.hits}</span><span class="h24-pboard__pts">${x.pts}</span></li>`;
             }).join('');
             el.innerHTML = `<div class="h24-pboard">
-                <div class="h24-team__head"><i class="fas fa-magic"></i> ${esc(t('h24.pred.board', null, 'Devins'))}<span class="h24-team__count">${s.game.predict.players || 0}</span></div>
                 <ol class="h24-pboard__list">${items || `<li class="h24-team__empty">${esc(t('h24.pred.nobody', null, 'Personne n\'a encore marqué'))}</li>`}</ol></div>`;
             this.renderSides();
             return;
@@ -1583,26 +1592,27 @@ const H24Page = {
         if (!el) return;
         const s = this.state;
         const login = this.me.login;
-        // Invité : il vote comme tout le monde, mais sans pions ni classement
-        const guest = this.me.guest ? `<p class="h24-account__hint">${esc(t('h24.guestHint', null, 'Tu joues en invité : tes votes comptent, mais sans pions ni classement.'))}</p>
-                <button type="button" class="btn btn--sm btn--twitch h24-account__btn" data-h24-login><i class="fab fa-twitch"></i> ${esc(t('h24.login', null, 'Se connecter avec Twitch'))}</button>` : '';
+        // Connexion Twitch : petit bouton sobre (le grand bouton violet est dans l'en-tête)
+        const loginBtn = `<button type="button" class="btn btn--sm btn--twitch h24-account__btn h24-account__tw" data-h24-login title="${esc(t('h24.login', null, 'Se connecter avec Twitch'))}"><i class="fab fa-twitch"></i> ${esc(t('h24.loginShort', null, 'Connexion'))}</button>`;
+        // Invité : il vote comme tout le monde, mais sans pions ni classement (détail au survol de l'étiquette)
+        const tag = this.me.guest ? ` <span class="h24-account__tag" title="${esc(t('h24.guestHint', null, 'Tu joues en invité : tes votes comptent, mais sans pions ni classement.'))}">${esc(t('h24.guestTag', null, 'invité'))}</span>` : '';
+        const guest = this.me.guest ? loginBtn : '';
         if (s?.mode === 'predict' && login) {
-            el.innerHTML = `<p class="h24-account__me"><strong>${esc(login)}</strong>${this.me.guest ? '' : ' · ' + esc(t('h24.pred.pts', { n: this.me.pts || 0 }, `${this.me.pts || 0} pts`))}</p>${guest}`;
+            el.innerHTML = `<p class="h24-account__me"><strong>${esc(login)}</strong>${tag}${this.me.guest ? '' : ' · ' + esc(t('h24.pred.pts', { n: this.me.pts || 0 }, `${this.me.pts || 0} pts`))}</p>${guest}`;
             return;
         }
         if (!login) {
-            el.innerHTML = `<p class="h24-account__hint">${esc(t('h24.loginHint', null, 'Connecte-toi avec Twitch pour t\'inscrire et voter.'))}</p>
-                <button type="button" class="btn btn--sm btn--twitch h24-account__btn" data-h24-login><i class="fab fa-twitch"></i> ${esc(t('h24.login', null, 'Se connecter avec Twitch'))}</button>`;
+            el.innerHTML = `<p class="h24-account__hint">${esc(t('h24.watchOnly', null, 'Connecte-toi pour jouer'))}</p>${loginBtn}`;
             return;
         }
         const team = this.me.team;
         const canJoin = s && (s.phase === 'signup' || s.phase === 'play');
         if (team) {
             const label = s?.mode === 'rush' ? t('h24.inGame', null, 'Tu joues') : t(team === 'w' ? 'h24.inWhite' : 'h24.inBlack', null, team === 'w' ? 'Tu joues les Blancs' : 'Tu joues les Noirs');
-            el.innerHTML = `<p class="h24-account__me h24-account__me--${team}"><strong>${esc(login)}</strong> · ${esc(label)}</p>
+            el.innerHTML = `<p class="h24-account__me h24-account__me--${team}"><strong>${esc(login)}</strong>${tag} · ${esc(label)}</p>
                 <button type="button" class="btn btn--ghost btn--sm h24-account__btn" data-h24-quit>${esc(t('h24.quit', null, 'Quitter la partie'))}</button>${guest}`;
         } else {
-            el.innerHTML = `<p class="h24-account__me"><strong>${esc(login)}</strong> · ${esc(t('h24.spectator', null, 'Spectateur'))}</p>
+            el.innerHTML = `<p class="h24-account__me"><strong>${esc(login)}</strong>${tag} · ${esc(t('h24.spectator', null, 'Spectateur'))}</p>
                 ${canJoin ? `<button type="button" class="btn btn--sm btn--primary h24-account__btn" data-h24-signup><i class="fas fa-user-plus"></i> ${esc(t('h24.join', null, 'Rejoindre'))}</button>` : `<p class="h24-account__hint">${esc(t('h24.joinLater', null, 'Les inscriptions ouvrent après les votes.'))}</p>`}${guest}`;
         }
     },
@@ -1857,13 +1867,42 @@ const H24Page = {
             empty: over ? t('predict.ended', null, 'Partie terminée') : empty });
     },
 
-    /** Coup joué : viewers crédités (fenêtre flottante, vue aussi sur le live) ; le mien en toast + envol vers mon compteur */
+    /** Coup joué : viewers crédités, à la place des votants pendant quelques secondes (plus de fenêtre flottante) ;
+     *  si j'en suis, ma ligne s'allume et le pion part de là vers mon compteur */
     showCredited(cr, solved = false) {
+        const slot = $('h24-votes-panel');
+        if (!slot || !(cr.rows || []).length) return;
         const me = this.me.login;
-        const rows = (cr.rows || []).map(r => ({ login: r.u, name: r.u, via: r.v, coins: r.c, pic: r.p }));
-        window.CoinFx?.showCredits({ move: cr.san, ply: cr.ply, n: cr.n, rows, me });
+        const P = window.CoinFx?.PAWN || '<i class="fas fa-chess-pawn"></i>';
+        const rows = cr.rows.slice(0, 6);
+        const more = (cr.n ?? cr.rows.length) - rows.length;
+        const sum = cr.total ?? cr.rows.reduce((a, r) => a + (r.c || 0), 0);
+        const num = cr.ply ? `${Math.ceil(cr.ply / 2)}${cr.ply % 2 ? '.' : '…'}` : '';
+        const turn = cr.ply ? (cr.ply % 2 ? 'w' : 'b') : null;
+        const pic = (r) => r.p ? `<img class="h24-credits__pic" data-look-pic="${esc(r.u)}" src="${esc(r.p)}" alt="" loading="lazy" referrerpolicy="no-referrer">`
+            : `<span class="h24-credits__pic" data-look-pic="${esc(r.u)}" style="background:${nameColor(r.u)}">${esc(String(r.u || '?')[0].toUpperCase())}</span>`;
+        const via = (r) => r.v === 'chat' ? t('voters.chat', null, 'Chat Twitch') : r.v && r.v !== 'site' ? r.v : t('coinfx.site', null, 'site');
+        const html = `<div class="live-card h24-credits${solved ? ' is-solved' : ''}">
+            <div class="live-card__title h24-credits__head"><span>${P} ${esc(t('coinfx.credited', null, 'Crédités sur ce coup'))}</span>
+                <span class="h24-credits__move">${window.VotersCard?.piece(cr.san, turn) || ''}<small>${esc(num)}</small><b>${esc(fmtMove(cr.san))}</b></span></div>
+            <div class="h24-credits__sum"><b>+${sum}</b>${P}<span>${esc(t('h24.creditsViewers', { n: cr.n ?? cr.rows.length }, `${cr.n ?? cr.rows.length} viewer(s)`))}</span></div>
+            <ul class="h24-credits__list">${rows.map((r, i) => `<li class="${r.u === me ? 'is-me' : ''}" style="--i:${i}">${pic(r)}
+                <span class="h24-credits__who"><b data-look-name="${esc(r.u)}" style="color:${nameColor(r.u)}">${esc(r.u)}</b><small>${esc(via(r))}</small></span>
+                ${r.c > 0 ? `<span class="h24-credits__n">+${r.c}${P}</span>` : `<span class="h24-credits__n is-cap">${esc(t('coinfx.capped', null, 'plafond atteint'))}</span>`}</li>`).join('')}</ul>
+            ${more > 0 ? `<p class="h24-credits__more">${esc(t('coinfx.more', { n: more }, `+ ${more} autre(s) viewer(s)`))}</p>` : ''}</div>`;
+        let box = slot.querySelector('.h24-credits-slot');
+        if (!box) { box = document.createElement('div'); box.className = 'h24-credits-slot'; slot.appendChild(box); }
+        box.innerHTML = html;
+        slot.classList.remove('is-credits-out');
+        slot.classList.add('is-credits');
+        clearTimeout(this.creditsTimer);
+        this.creditsTimer = setTimeout(() => {
+            slot.classList.add('is-credits-out');
+            this.creditsTimer = setTimeout(() => { slot.classList.remove('is-credits', 'is-credits-out'); box.innerHTML = ''; }, 300);
+        }, 6500);
         if (me && cr.all?.includes(me)) {
-            window.CoinFx?.toastMine({ coins: rows.find(r => r.login === me)?.coins ?? cr.coins, move: cr.san, solved });
+            const mine = box.querySelector('li.is-me');
+            if (mine) window.CoinFx?.setSource?.(mine);
             window.economy?.refresh();
         }
     },

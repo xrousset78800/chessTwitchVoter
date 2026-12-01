@@ -921,7 +921,10 @@
       "force": "Wymuś tę partię",
       "move": "ruch {n}"
     },
-    "guestHint": "Grasz jako gość: twoje głosy się liczą, ale bez pionków i rankingu."
+    "guestHint": "Grasz jako gość: twoje głosy się liczą, ale bez pionków i rankingu.",
+    "creditsViewers": "Nagrodzeni widzowie: {n}",
+    "loginShort": "Zaloguj",
+    "guestTag": "gość"
   },
   "newInfo": {
     "live": {

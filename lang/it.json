@@ -921,7 +921,10 @@
       "force": "Imponi questa partita",
       "move": "mossa {n}"
     },
-    "guestHint": "Giochi come ospite: i tuoi voti contano, ma senza pedoni né classifica."
+    "guestHint": "Giochi come ospite: i tuoi voti contano, ma senza pedoni né classifica.",
+    "creditsViewers": "{n} spettatore/i accreditato/i",
+    "loginShort": "Accedi",
+    "guestTag": "ospite"
   },
   "newInfo": {
     "live": {

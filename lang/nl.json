@@ -921,7 +921,10 @@
       "force": "Deze partij opleggen",
       "move": "zet {n}"
     },
-    "guestHint": "Je speelt als gast: je stemmen tellen, maar zonder pionnen of ranglijst."
+    "guestHint": "Je speelt als gast: je stemmen tellen, maar zonder pionnen of ranglijst.",
+    "creditsViewers": "{n} kijker(s) gecrediteerd",
+    "loginShort": "Inloggen",
+    "guestTag": "gast"
   },
   "newInfo": {
     "live": {

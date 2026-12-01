@@ -78,8 +78,10 @@ class TwitchManager {
         document.querySelectorAll('[data-twitch-status]').forEach(el => {
             switch (this.connectionState) {
                 case 'disconnected':
+                    // Badge de la nav sans compte : bouton Twitch « Se connecter »
                     el.textContent = user
                         ? user.displayName
+                        : el.closest('.nav__twitch') ? tw('connect', 'Connecter Twitch')
                         : (el.dataset.textDisconnected || tw('not-connected', 'Non connecté'));
                     break;
                 case 'connecting':

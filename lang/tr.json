@@ -921,7 +921,10 @@
       "force": "Bu oyunu seç",
       "move": "hamle {n}"
     },
-    "guestHint": "Misafir olarak oynuyorsun: oyların sayılır ama piyon ve sıralama yok."
+    "guestHint": "Misafir olarak oynuyorsun: oyların sayılır ama piyon ve sıralama yok.",
+    "creditsViewers": "{n} izleyiciye verildi",
+    "loginShort": "Giriş",
+    "guestTag": "misafir"
   },
   "newInfo": {
     "live": {
