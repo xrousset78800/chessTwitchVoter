@@ -527,6 +527,28 @@ const H24Page = {
             }
         });
         this.annotations = window.BoardAnnotations?.attach('h24-board', { draggable: false }) || null;
+        // Prédiction : jauge d'évaluation à gauche de l'échiquier, comme sur Pronos live (choix commun aux deux pages).
+        // Pas dans les autres modes : elle soufflerait les coups à jouer
+        const wrap = $('h24-board-wrap');
+        if (window.EvalBar && wrap) {
+            const isPred = () => this.state?.mode === 'predict' && !!this.state?.game?.predict;
+            let setEval = () => {};
+            const bar = EvalBar.attach({
+                host: wrap,
+                boardEl: el,
+                getFen: () => isPred() ? this.state.game.fen : null,
+                onToggle: on => setEval(on),
+                toggleTitle: t('ui.tour.evalTitle', null, "Afficher ou masquer la jauge d'évaluation (Stockfish)"),
+            });
+            setEval = on => {
+                bar.setEnabled(on);
+                try { localStorage.setItem('tEval', on ? '1' : '0'); } catch {}
+            };
+            let saved = false;
+            try { saved = localStorage.getItem('tEval') === '1'; } catch {}
+            if (saved) bar.setEnabled(true);
+            this.evalBar = bar;
+        }
         // Main ouverte sur les pièces qu'on peut jouer (camp au trait, quand c'est à nous), main fermée pendant la saisie
         el.addEventListener('mouseover', (e) => {
             const sq = e.target.closest?.('[data-square]');
@@ -1732,7 +1754,7 @@ const H24Page = {
         $('h24-votes')?.querySelector('.h24-plast')?.remove();
         // Votes visibles, dans tous les modes (tirage compris) : le tableau des votants de la page Tournois
         // à la place du podium et de la roue / bande (la roue ne sert plus qu'à tourner au moment du tirage)
-        if (g.secret === false && Array.isArray(g.ballots)) {
+        if (Array.isArray(g.ballots)) {
             if (slot.classList.contains('is-live')) { this.clearLive(); this.wheel = null; area.innerHTML = ''; }
             const list = $('h24-votes');
             {
@@ -1745,9 +1767,10 @@ const H24Page = {
                     turn: g.turn, drawn: chosen, winner: chosen ? g.chosen.voter : null,
                     empty: t('wheelStyle.waiting', null, 'En attente des votes…') });
                 if (box && box.dataset.html !== html) { box.dataset.html = html; box.innerHTML = html; }
+                if (box) box.toggleAttribute('data-masked', g.ballots.some(v => v.m == null));
                 const tot = $('h24-votes-total');
                 if (tot) tot.textContent = '';
-                this.tickerTotal((g.votes || []).reduce((a, v) => a + (v.count || 0), 0));
+                this.tickerTotal((g.votes || []).reduce((a, v) => a + (v.count || 0), 0) || (typeof g.secret === 'number' ? g.secret : 0));
                 return;
             }
         }
@@ -1861,7 +1884,10 @@ const H24Page = {
      *  flash : la ligne du coup joué reçoit ✓ (et le gain), les autres ✗ */
     votersCard(rows, { flash = false, over = false, gain = '', footer = '', empty = '', turn = null, drawn = null, winner = null } = {}) {
         const src = v => v.v === 'bot' ? 'bot' : v.v === 'chat' ? 'chat' : 'site';
-        const list = rows.map(v => ({ login: v.u, name: v.u, pic: v.p, src: src(v), key: v.m, label: fmtMove(v.m), san: v.m, hit: !!v.hit }));
+        // Vote secret : coup masqué (« ? »), regroupé par numéro anonyme jusqu'au tirage
+        const list = rows.map(v => v.m == null
+            ? { login: v.u, name: v.u, pic: v.p, src: src(v), key: `?${v.h ?? 0}`, label: '?', san: null, hit: false }
+            : { login: v.u, name: v.u, pic: v.p, src: src(v), key: v.m, label: fmtMove(v.m), san: v.m, hit: !!v.hit });
         window.PieceFaces?.add(list.filter(v => v.src !== 'bot'));   // joueurs de la partie : visages sur les pièces
         return window.VotersCard.card(list, { me: this.me.login, turn, flash, gain, drawn, winner, footer,
             empty: over ? t('predict.ended', null, 'Partie terminée') : empty });
@@ -1909,7 +1935,16 @@ const H24Page = {
 
     /** Tirage terminé : la ligne du coup tiré passe en tête et s'allume, le votant tiré est mis en avant */
     markVoters(move, voter) {
-        window.VotersCard.mark($('h24-votes')?.querySelector('.h24-vlist'), move, voter);
+        const box = $('h24-votes')?.querySelector('.h24-vlist');
+        // Vote secret : au tirage, les vrais coups remplacent les « ? » avant de marquer le coup retenu
+        const g = this.state?.game;
+        if (box?.hasAttribute('data-masked') && Array.isArray(g?.ballots) && g.ballots.every(v => v.m != null)) {
+            const html = this.votersCard(g.ballots, { turn: g.turn });
+            box.dataset.html = html;
+            box.innerHTML = html;
+            box.removeAttribute('data-masked');
+        }
+        window.VotersCard.mark(box, move, voter);
     },
 
     /** Mode bande : le total des votes du tour dans l'étiquette « Votes » (et plus en bas de la colonne de droite) */

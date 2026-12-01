@@ -421,7 +421,12 @@ module.exports = function station({ io, verifyTwitchToken, dataDir, log = consol
                 votes: hidden || g.predict ? [] : tally(g.votes).map(({ k, n }) => ({ move: k, count: n })),
                 predict: g.predict ? predictPublic(g) : null,
                 // Tableau des votants (comme sur la page Tournois) : pseudo, photo et coup, votes visibles seulement
-                ballots: hidden || g.predict ? null : [...g.votes].slice(-80).flatMap(([u, l]) => l.map(m => tickerItem({ u, v: g.voteVia?.get(u) || null }, { m }))),
+                // Vote secret : les votants restent affichés, coups masqués (h : numéro anonyme du coup, stable sur le tour)
+                ballots: g.predict ? null : (() => {
+                    const idx = new Map();
+                    if (hidden) for (const l of g.votes.values()) for (const m of [].concat(l)) if (!idx.has(m)) idx.set(m, idx.size);
+                    return [...g.votes].slice(-80).flatMap(([u, l]) => [].concat(l).map(m => tickerItem({ u, v: g.voteVia?.get(u) || null }, hidden ? { m: null, h: idx.get(m) } : { m })));
+                })(),
                 secret: hidden ? [...g.votes.values()].reduce((a, v) => a + v.length, 0) : false,
                 masked: hidden ? tally(g.votes).map(({ n }) => n) : null,
                 voters: g.votes.size,

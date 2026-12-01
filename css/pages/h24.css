@@ -963,3 +963,10 @@ body #page-h24 #h24-wheel-area.wheel-area--band:not(.is-spinning):not(.is-soon):
 #page-h24[data-mode="predict"] .h24-pboard__list li { padding: 2px 4px; gap: 6px; font-size: 0.8rem; }
 #page-h24[data-mode="predict"] .h24-pboard__pic { width: 18px; height: 18px; }
 #page-h24[data-mode="predict"] .h24-teams-panel > .h24-fold { padding: 9px 12px; font-size: 0.85rem; }
+
+/* Prédiction : jauge d'évaluation dans la marge gauche de l'échiquier (masquée dans les autres modes) */
+#h24-board-wrap > :is(.eval-bar, .eval-toggle) { left: -30px; }
+#h24-board-wrap > .eval-toggle { top: -24px !important; }
+#page-h24:not([data-mode="predict"]) #h24-board-wrap > :is(.eval-bar, .eval-toggle) { display: none !important; }
+/* Téléphone : pas de marge à gauche, la jauge recouvre la colonne des rangées */
+@media (max-width: 760px) { #h24-board-wrap > :is(.eval-bar, .eval-toggle) { left: 2px; } }
