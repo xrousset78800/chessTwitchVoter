@@ -957,9 +957,8 @@ module.exports = function station({ io, verifyTwitchToken, dataDir, log = consol
     }
     // Démarrage : le premier vote du mode attend lui aussi les parties à suivre
     if (liveGames) { s.endsAt = null; waitCands(); } else refreshCands();
-    // Liste tenue à jour en continu (sinon vide ou périmée au vote du mode, et « Prédiction » arrive en retard) ;
-    // les sources sont en cache (30 s chess.com, 60 s Lichess TV) : relire souvent ne coûte presque rien
-    setInterval(refreshCands, 30 * 1000).unref?.();
+    // Plus de relecture en tâche de fond (elle interrogeait chess.com toutes les 30 s, 24 h/24) : la liste est relue
+    // au récap (avant le vote du mode), au vote du mode et à la recherche de la régie
     /** Vote de la partie à suivre : g0…g4 (le chat tape 1 à 5), la plus forte par défaut */
     function gameBallot() {
         if (!pred.cands.length) return null;

@@ -50,21 +50,47 @@ for (const page of ['phantomLive.html', 'phantom_debug.html', 'sandbox-legacy.ht
     app.get('/' + page, (req, res) => res.set('Cache-Control', 'no-cache').sendFile(path.join(__dirname, page)));
 }
 
-// chess.com (Cloudflare) bloque l'IP quand elle insiste : après un 403 / 429, plus aucune requête pendant
-// un moment (2 min, puis doublé à chaque nouveau refus, 30 min au plus), au lieu de réessayer en boucle
+// Toutes les requêtes vers chess.com passent par ici (Cloudflare bloque l'IP quand elle insiste) :
+//  - une requête au plus toutes les CHESS_GAP ms, quel que soit l'appelant (pages, pronos, 24/24) ;
+//  - file d'attente bornée : au-delà, refus immédiat (503) plutôt qu'un embouteillage ;
+//  - après un 403 / 429, plus aucune requête pendant 2 min, doublé à chaque nouveau refus (30 min au plus) ;
+//  - bilan dans les logs toutes les 10 min.
+const CHESS_GAP = 600, CHESS_MAX_PENDING = 30, CHESS_TIMEOUT = 15000;
 const chessBlock = { until: 0, wait: 0 };
-async function chessFetch(url, opts) {
-    if (Date.now() < chessBlock.until) {
-        return new Response(JSON.stringify({ error: 'chess.com en pause après un refus' }), { status: 503, headers: { 'Content-Type': 'application/json' } });
+const chessStats = { sent: 0, refused: 0, skipped: 0 };
+let chessQueue = Promise.resolve(), chessLast = 0, chessPending = 0;
+const chessBusy = (error) => new Response(JSON.stringify({ error }), { status: 503, headers: { 'Content-Type': 'application/json' } });
+async function chessFetch(url, opts = {}) {
+    if (Date.now() < chessBlock.until) { chessStats.skipped++; return chessBusy('chess.com en pause après un refus'); }
+    if (chessPending >= CHESS_MAX_PENDING) { chessStats.skipped++; return chessBusy('chess.com : trop de requêtes en attente'); }
+    chessPending++;
+    try {
+        const slot = chessQueue.then(async () => {
+            const wait = chessLast + CHESS_GAP - Date.now();
+            if (wait > 0) await new Promise(r => setTimeout(r, wait));
+            chessLast = Date.now();
+        });
+        chessQueue = slot;
+        await slot;
+        if (Date.now() < chessBlock.until) { chessStats.skipped++; return chessBusy('chess.com en pause après un refus'); }
+        chessStats.sent++;
+        const r = await fetch(url, { ...opts, signal: AbortSignal.timeout(CHESS_TIMEOUT) });
+        if (r.status === 403 || r.status === 429) {
+            chessStats.refused++;
+            chessBlock.wait = Math.min(30 * 60e3, Math.max(2 * 60e3, chessBlock.wait * 2));
+            chessBlock.until = Date.now() + chessBlock.wait;
+            console.log(`⛔ chess.com HTTP ${r.status} : plus de requête pendant ${Math.round(chessBlock.wait / 60e3)} min`);
+        } else if (r.ok) chessBlock.wait = 0;
+        return r;
+    } finally {
+        chessPending--;
     }
-    const r = await fetch(url, opts);
-    if (r.status === 403 || r.status === 429) {
-        chessBlock.wait = Math.min(30 * 60e3, Math.max(2 * 60e3, chessBlock.wait * 2));
-        chessBlock.until = Date.now() + chessBlock.wait;
-        console.log(`⛔ chess.com HTTP ${r.status} : plus de requête pendant ${Math.round(chessBlock.wait / 60e3)} min`);
-    } else if (r.ok) chessBlock.wait = 0;
-    return r;
 }
+setInterval(() => {
+    const { sent, refused, skipped } = chessStats;
+    if (sent || skipped) console.log(`📊 chess.com, 10 dernières min : ${sent} requêtes, ${refused} refusées, ${skipped} évitées${Date.now() < chessBlock.until ? ' (en pause)' : ''}`);
+    chessStats.sent = chessStats.refused = chessStats.skipped = 0;
+}, 10 * 60e3).unref();
 
 app.get('/proxy/chess/:gameId', async (req, res) => {
     try {
@@ -268,9 +294,10 @@ function fetchEventIndex(slug) {
 }
 
 // Matchs en cours, tous tournois confondus (page Tournois). Deux étages pour ménager chess.com :
-//  - toutes les 5 min, repérage des salles ouvertes qui ont des parties non terminées (tous les événements commencés) ;
-//  - toutes les 60 s, lecture de ces seules salles (cache commun avec le proxy), quel que soit le nombre de spectateurs.
-const LIVE_SCAN_TTL = 5 * 60e3, LIVE_SCAN_ROOMS = 80, LIVE_MAX_ROOMS = 24, LIVE_MAX_GAMES = 60;
+//  - toutes les 15 min au plus, repérage des salles ouvertes qui ont des parties non terminées (tous les événements commencés) ;
+//  - toutes les 60 s au plus, lecture de ces seules salles (cache commun avec le proxy).
+// Seulement à la demande (une page ou le 24/24 qui demande la liste), jamais en tâche de fond.
+const LIVE_SCAN_TTL = 15 * 60e3, LIVE_SCAN_ROOMS = 48, LIVE_MAX_ROOMS = 24, LIVE_MAX_GAMES = 60;
 let liveRoomsScan = null;  // { at, promise } -> [{ event, slug, name, live }]
 let liveGamesCache = null; // { at, promise }
 const liveGame = g => g.result === '*' && g.startAt && g.currentFEN;
