@@ -50,10 +50,26 @@ for (const page of ['phantomLive.html', 'phantom_debug.html', 'sandbox-legacy.ht
     app.get('/' + page, (req, res) => res.set('Cache-Control', 'no-cache').sendFile(path.join(__dirname, page)));
 }
 
+// chess.com (Cloudflare) bloque l'IP quand elle insiste : après un 403 / 429, plus aucune requête pendant
+// un moment (2 min, puis doublé à chaque nouveau refus, 30 min au plus), au lieu de réessayer en boucle
+const chessBlock = { until: 0, wait: 0 };
+async function chessFetch(url, opts) {
+    if (Date.now() < chessBlock.until) {
+        return new Response(JSON.stringify({ error: 'chess.com en pause après un refus' }), { status: 503, headers: { 'Content-Type': 'application/json' } });
+    }
+    const r = await fetch(url, opts);
+    if (r.status === 403 || r.status === 429) {
+        chessBlock.wait = Math.min(30 * 60e3, Math.max(2 * 60e3, chessBlock.wait * 2));
+        chessBlock.until = Date.now() + chessBlock.wait;
+        console.log(`⛔ chess.com HTTP ${r.status} : plus de requête pendant ${Math.round(chessBlock.wait / 60e3)} min`);
+    } else if (r.ok) chessBlock.wait = 0;
+    return r;
+}
+
 app.get('/proxy/chess/:gameId', async (req, res) => {
     try {
                 const url = `https://www.chess.com/service/play/games/${req.params.gameId}`;
-        const r = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0' } });
+        const r = await chessFetch(url, { headers: { 'User-Agent': 'Mozilla/5.0' } });
         if (!r.ok) return res.status(r.status).json({ error: `chess.com HTTP ${r.status}` });
         res.json(await r.json());
     } catch (err) {
@@ -65,7 +81,7 @@ app.get('/proxy/chess/:gameId', async (req, res) => {
 app.get('/proxy/chess-live/:gameId', async (req, res) => {
     if (!/^\d+$/.test(req.params.gameId)) return res.status(400).json({ error: 'id invalide' });
     try {
-        const r = await fetch(`https://www.chess.com/callback/live/game/${req.params.gameId}`, { headers: { 'User-Agent': 'Mozilla/5.0' } });
+        const r = await chessFetch(`https://www.chess.com/callback/live/game/${req.params.gameId}`, { headers: { 'User-Agent': 'Mozilla/5.0' } });
         if (!r.ok) return res.status(r.status).json({ error: `chess.com HTTP ${r.status}` });
         const g = (await r.json()).game || {};
         res.json({ moveTimestamps: g.moveTimestamps || '', baseTime1: g.baseTime1 ?? null, isFinished: !!g.isFinished });
@@ -79,7 +95,7 @@ app.get('/proxy/chess-moves/', async (req, res) => {
     try {
                 const url = `https://www.chess.com${req.query.url}`;
         console.log('🔍 Proxy URL:', url); // ← ajouter
-        const r = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0' } });
+        const r = await chessFetch(url, { headers: { 'User-Agent': 'Mozilla/5.0' } });
         console.log('🔍 Status chess.com:', r.status); // ← ajouter
         if (!r.ok) return res.status(r.status).json({ error: `chess.com HTTP ${r.status}` });
         res.json(await r.json());
@@ -106,7 +122,7 @@ app.get('/proxy/chess-events-list', async (req, res) => {
 async function loadEventsList() {
     {
         const now = new Date();
-        const r = await fetch('https://www.chess.com/events/v1/api/search', {
+        const r = await chessFetch('https://www.chess.com/events/v1/api/search', {
             method: 'POST',
             headers: {
                 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36',
@@ -153,7 +169,7 @@ app.get('/proxy/chess-daily/:gameId', async (req, res) => {
     try {
                 const url = `https://www.chess.com/callback/daily/game/${req.params.gameId}`;
         console.log('🔍 Daily game URL:', url);
-        const r = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0' } });
+        const r = await chessFetch(url, { headers: { 'User-Agent': 'Mozilla/5.0' } });
         if (!r.ok) return res.status(r.status).json({ error: `chess.com HTTP ${r.status}` });
         res.json(await r.json());
     } catch (err) {
@@ -179,7 +195,7 @@ const CHESS_EVENT_TTL = 4000;
 function fetchChessEventRoom(slug) {
     const cached = chessEventCache.get(slug);
     if (cached && Date.now() - cached.at < CHESS_EVENT_TTL) return cached.promise;
-    const promise = fetch(`https://www.chess.com/events/v1/api/room/${encodeURIComponent(slug)}`, {
+    const promise = chessFetch(`https://www.chess.com/events/v1/api/room/${encodeURIComponent(slug)}`, {
         method: 'POST',
         headers: CHESS_COM_EVENT_HEADERS,
         body: JSON.stringify({})
@@ -211,7 +227,7 @@ function fetchChessEventGame(room, round, game) {
     const cached = chessGameCache.get(key);
     if (cached && Date.now() - cached.at < CHESS_EVENT_TTL) return cached.promise;
     const url = `https://www.chess.com/events/v1/api/game/${[room, round, game].map(encodeURIComponent).join('/')}`;
-    const promise = fetch(url, { method: 'POST', headers: CHESS_COM_EVENT_HEADERS, body: JSON.stringify({}) }).then(async r => {
+    const promise = chessFetch(url, { method: 'POST', headers: CHESS_COM_EVENT_HEADERS, body: JSON.stringify({}) }).then(async r => {
         if (!r.ok) throw Object.assign(new Error(`chess.com HTTP ${r.status}`), { status: r.status });
         const data = await r.json();
         return {
@@ -241,7 +257,7 @@ function fetchEventIndex(slug) {
     const cached = eventIndexCache.get(slug);
     if (cached && Date.now() - cached.at < 60000) return cached.promise;
     const url = `https://www.chess.com/events/v1/api/index/${encodeURIComponent(slug)}`;
-    const promise = fetch(url, { method: 'POST', headers: CHESS_COM_EVENT_HEADERS, body: JSON.stringify({}) }).then(async r => {
+    const promise = chessFetch(url, { method: 'POST', headers: CHESS_COM_EVENT_HEADERS, body: JSON.stringify({}) }).then(async r => {
         if (!r.ok) throw Object.assign(new Error(`chess.com HTTP ${r.status}`), { status: r.status });
         return r.json();
     });
@@ -253,7 +269,7 @@ function fetchEventIndex(slug) {
 
 // Matchs en cours, tous tournois confondus (page Tournois). Deux étages pour ménager chess.com :
 //  - toutes les 5 min, repérage des salles ouvertes qui ont des parties non terminées (tous les événements commencés) ;
-//  - toutes les 30 s, lecture de ces seules salles (cache commun avec le proxy), quel que soit le nombre de spectateurs.
+//  - toutes les 60 s, lecture de ces seules salles (cache commun avec le proxy), quel que soit le nombre de spectateurs.
 const LIVE_SCAN_TTL = 5 * 60e3, LIVE_SCAN_ROOMS = 80, LIVE_MAX_ROOMS = 24, LIVE_MAX_GAMES = 60;
 let liveRoomsScan = null;  // { at, promise } -> [{ event, slug, name, live }]
 let liveGamesCache = null; // { at, promise }
@@ -335,7 +351,7 @@ async function loadLiveGames() {
 // Rafraîchi en arrière-plan : on sert la liste précédente pendant la lecture suivante
 let liveGamesLast = null; // { at, games }
 function liveGamesList() {
-    if (!liveGamesCache || Date.now() - liveGamesCache.at > 30000) {
+    if (!liveGamesCache || Date.now() - liveGamesCache.at > 60000) {
         const promise = loadLiveGames();
         liveGamesCache = { at: Date.now(), promise };
         promise.then(games => { liveGamesLast = { at: Date.now(), games }; }, () => { liveGamesCache = null; });
