@@ -29,7 +29,8 @@ async function chessCheck() {
     const tests = [
         ['API officielle (pub)', 'https://api.chess.com/pub/player/hikaru', { headers: { 'User-Agent': 'chessTwitchVoter-diagnostic' } }],
         ['Page d\'accueil', 'https://www.chess.com/', { headers: { 'User-Agent': UA, 'Accept': 'text/html' } }],
-        ['API interne events', 'https://www.chess.com/events/v1/api/search', { method: 'POST', headers: { 'User-Agent': UA, 'Content-Type': 'application/json', 'Origin': 'https://www.chess.com', 'Referer': 'https://www.chess.com/events', 'Accept': 'application/json' }, body: JSON.stringify({ size: 5 }) }]
+        ['API interne events', 'https://www.chess.com/events/v1/api/search', { method: 'POST', headers: { 'User-Agent': UA, 'Content-Type': 'application/json', 'Origin': 'https://www.chess.com', 'Referer': 'https://www.chess.com/events', 'Accept': 'application/json' }, body: JSON.stringify({ size: 5 }) }],
+        ['Lichess diffusions', 'https://lichess.org/api/broadcast/top', { headers: { 'User-Agent': 'CrowdGambit/1.0 (tournois en direct)', Accept: 'application/json' } }]
     ];
     for (const [label, url, opts] of tests) {
         try {

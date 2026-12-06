@@ -150,7 +150,10 @@ app.get('/proxy/chess-events-list', async (req, res) => {
 // chess.com (quand il répond) puis Lichess : une source en panne n'empêche pas l'autre
 async function loadEventsList() {
     const [chess, lichess] = await Promise.allSettled([loadChessComEvents(), lichessBroadcast.events()]);
-    if (chess.status === 'rejected' && lichess.status === 'rejected') throw chess.reason;
+    if (lichess.status === 'rejected') console.log('Lichess, liste des diffusions :', lichess.reason?.message);
+    if (chess.status === 'rejected' && lichess.status === 'rejected') {
+        throw Object.assign(new Error(`${chess.reason?.message} ; ${lichess.reason?.message}`), { status: 503 });
+    }
     return [...(lichess.value || []), ...(chess.value || [])];
 }
 async function loadChessComEvents() {
