@@ -155,7 +155,7 @@ const H24Page = {
     joinData() { return { token: this.token(), guest: this.guestId() }; },
 
     connect() {
-        const socket = io({ transports: ['websocket', 'polling'] });
+        const socket = io({ transports: ['polling', 'websocket'] });
         this.socket = socket;
         const join = () => socket.emit('h24:join', this.joinData());
         socket.on('connect', () => { this.camWatching = false; join(); this.renderLive(); });

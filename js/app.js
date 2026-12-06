@@ -1983,7 +1983,7 @@ const BrowsePage = {
         if (typeof io === 'undefined') return;
 
         // Le serveur Socket.IO est servi par la même origine que la page
-        this.socket = io({ transports: ['websocket', 'polling'] });
+        this.socket = io({ transports: ['polling', 'websocket'] });
 
         this.socket.on('connect', () => {
             this.socket.emit('subscribeBrowse');
@@ -2015,7 +2015,7 @@ const GameAnnouncer = {
 
     start() {
         if (typeof io === 'undefined' || this.socket) return;
-        this.socket = io({ transports: ['websocket', 'polling'] });
+        this.socket = io({ transports: ['polling', 'websocket'] });
         this.socket.on('connect', () => { this.last = null; this.send(); });
         // Envoi seulement quand quelque chose change : la position suit presque en direct
         this.intervalId = setInterval(() => this.send(), 1000);

@@ -37,7 +37,7 @@ class MultiplayerManager {
         }
 
         // Le serveur Socket.IO est servi par la même origine que la page
-        this.socket = io({ transports: ['websocket', 'polling'] });
+        this.socket = io({ transports: ['polling', 'websocket'] });
 
         this.socket.on('connect', () => {
             console.log('🔗 Connecté au serveur Socket.IO');

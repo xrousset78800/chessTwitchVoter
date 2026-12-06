@@ -73,7 +73,7 @@ const WatchPage = {
 
     connect() {
         if (typeof io !== 'function') { this.showMessage('watch.notFound'); return; }
-        const socket = io({ transports: ['websocket', 'polling'] });
+        const socket = io({ transports: ['polling', 'websocket'] });
         this.socket = socket;
         // Le jeton Twitch ne sert qu'à afficher un pseudo vérifié dans la liste des spectateurs
         socket.on('connect', () => socket.emit('spectate:join', { id: this.id, token: twitchAuth.token || undefined }));

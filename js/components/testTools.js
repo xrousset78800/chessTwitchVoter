@@ -88,7 +88,7 @@ const TestTools = {
         const login = twitchAuth.user?.login;
         if (!login || this.checking || this.checkedFor === login || typeof window.io !== 'function') return;
         this.checking = true;
-        const socket = window.io({ transports: ['websocket', 'polling'] });
+        const socket = window.io({ transports: ['polling', 'websocket'] });
         socket.timeout(8000).emit('tester:check', { token: twitchAuth.token }, (err, ok) => {
             socket.disconnect();
             this.checking = false;
