@@ -16,21 +16,24 @@ const { Chess } = require('chess.js');
 const BASE = 'https://lichess.org';
 const HEADERS = { 'User-Agent': 'CrowdGambit/1.0 (tournois en direct)', Accept: 'application/json' };
 const PREFIX = 'lb-';
-const GAP = 350, TIMEOUT = 15000, MAX_PENDING = 40;
-const LIST_TTL = 60e3, TOUR_TTL = 20e3, LIVE_TTL = 4000, DONE_TTL = 6 * 3600e3, PGN_TTL = 4000;
+// Lichess limite par IP : une requête à la fois, au plus une par seconde, pour tout le serveur (photos FIDE comprises)
+const GAP = 1000, TIMEOUT = 15000, MAX_PENDING = 40;
+const LIST_TTL = 120e3, TOUR_TTL = 60e3, LIVE_TTL = 8000, LIST_ROUND_TTL = 90e3, DONE_TTL = 6 * 3600e3, PGN_TTL = 8000;
 const START_BOARD = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR';
 
 module.exports = function lichessBroadcast({ log = console.log } = {}) {
     // Une requête à la fois, espacées (Lichess demande de ne pas paralléliser), pause après un 429
     let queue = Promise.resolve(), last = 0, pending = 0, pauseUntil = 0, pauseMs = 0;
-    async function get(path, { text = false } = {}) {
+    async function get(path, { text = false, accept, optional = false } = {}) {
+        // Requêtes accessoires (photos) : seulement si la file est presque vide
+        if (optional && pending >= 2) throw Object.assign(new Error('Lichess occupé'), { status: 503 });
         if (Date.now() < pauseUntil) throw Object.assign(new Error('Lichess en pause après un 429'), { status: 503 });
         if (pending >= MAX_PENDING) throw Object.assign(new Error('Lichess : trop de requêtes en attente'), { status: 503 });
         pending++;
         try {
             const slot = queue.then(async () => { const w = last + GAP - Date.now(); if (w > 0) await new Promise(r => setTimeout(r, w)); last = Date.now(); });
             queue = slot; await slot;
-            const r = await fetch(BASE + path, { headers: text ? { ...HEADERS, Accept: 'application/x-chess-pgn' } : HEADERS, signal: AbortSignal.timeout(TIMEOUT) });
+            const r = await fetch(BASE + path, { headers: { ...HEADERS, Accept: accept || (text ? 'application/x-chess-pgn' : 'application/json') }, signal: AbortSignal.timeout(TIMEOUT) });
             if (r.status === 429) {
                 pauseMs = Math.min(15 * 60e3, Math.max(60e3, pauseMs * 2)); pauseUntil = Date.now() + pauseMs;
                 log(`⛔ Lichess HTTP 429 : pause de ${Math.round(pauseMs / 1000)} s`);
@@ -40,14 +43,17 @@ module.exports = function lichessBroadcast({ log = console.log } = {}) {
         } finally { pending--; }
     }
 
-    // Cache par clé : une seule requête en vol, durée de vie choisie à la lecture
-    const cache = new Map(); // key -> { at, promise }
+    // Cache par clé : une seule requête en vol, durée de vie choisie à la lecture.
+    // En cas d'échec (pause après un 429…), la dernière réponse connue reste servie : une partie suivie ne disparaît pas
+    const cache = new Map(); // key -> { at, promise, value }
     function cached(key, ttl, load) {
         const c = cache.get(key);
         if (c && Date.now() - c.at < ttl) return c.promise;
-        const promise = load();
-        cache.set(key, { at: Date.now(), promise });
-        promise.catch(() => { if (cache.get(key)?.promise === promise) cache.delete(key); });
+        const prev = c?.value;
+        const promise = load().then(v => { const e = cache.get(key); if (e?.promise === promise) e.value = v; return v; },
+            err => { if (prev !== undefined) return prev; throw err; });
+        cache.set(key, { at: Date.now(), promise, value: prev });
+        if (prev === undefined) promise.catch(() => { if (cache.get(key)?.promise === promise) cache.delete(key); });
         if (cache.size > 800) cache.delete(cache.keys().next().value);
         return promise;
     }
@@ -96,7 +102,7 @@ module.exports = function lichessBroadcast({ log = console.log } = {}) {
     }
 
     const tour = id => cached('tour:' + id, TOUR_TTL, () => get(`/api/broadcast/${encodeURIComponent(id)}`));
-    const roundData = (round) => cached('round:' + round.id, round.finished ? DONE_TTL : LIVE_TTL,
+    const roundData = (round, ttl) => cached('round:' + round.id, round.finished ? DONE_TTL : (ttl || LIVE_TTL),
         () => get(`/api/broadcast/-/-/${encodeURIComponent(round.id)}`));
 
     // Heure du dernier changement de position, quand Lichess ne donne pas le temps de réflexion
@@ -177,14 +183,14 @@ module.exports = function lichessBroadcast({ log = console.log } = {}) {
     }
 
     /** Parties en direct de tous les tournois (format de /api/tournament/live) : une requête par tournoi en cours */
-    async function liveGames(max = 24) {
+    async function liveGames(max = 12) {
         const t = await top();
         const live = (t.active || []).filter(x => x?.tour?.id && x.round?.ongoing && playable(x.tour))
             .sort((a, b) => (b.tour.tier || 0) - (a.tour.tier || 0)).slice(0, max);
         const out = [];
         for (const x of live) {
             try {
-                const d = await roundData({ id: x.round.id, finished: false });
+                const d = await roundData({ id: x.round.id, finished: false }, LIST_ROUND_TTL);
                 const tc = timeControl(x.tour.info);
                 for (const g of d.games || []) {
                     const m = toGame(g, { ...x.round, ongoing: true });
@@ -203,5 +209,5 @@ module.exports = function lichessBroadcast({ log = console.log } = {}) {
         return out;
     }
 
-    return { isRoom, events, room, game, liveGames, PREFIX };
+    return { isRoom, events, room, game, liveGames, get, PREFIX };
 };

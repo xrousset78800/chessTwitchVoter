@@ -362,7 +362,7 @@ async function loadLiveGames() {
         promise.catch(() => { liveRoomsScan = null; });
     }
     // Lichess : une seule requête par tournoi en cours (sa ronde en cours), pas de repérage
-    const lichessGames = lichessBroadcast.liveGames(LIVE_MAX_ROOMS).catch(() => []);
+    const lichessGames = lichessBroadcast.liveGames().catch(() => []);
     const rooms = (await liveRoomsScan.promise.catch(() => [])).slice(0, LIVE_MAX_ROOMS);
     const games = [];
     for (let i = 0; i < rooms.length; i += 4) {
@@ -414,18 +414,13 @@ app.get('/api/twitch/avatars', (req, res) => {
 
 // Photos des joueurs de tournoi (id FIDE) : API publique de Lichess, gardées en mémoire
 const fidePhotos = new Map(); // id -> { at, v: { src, credit } | null, p? }
-// Au plus 4 appels à Lichess en même temps (la liste des matchs peut en demander une centaine)
-let fideActive = 0; const fideWait = [];
-const fideSlot = () => fideActive < 4 ? (fideActive++, Promise.resolve()) : new Promise(r => fideWait.push(r));
-const fideFree = () => { const n = fideWait.shift(); if (n) n(); else fideActive--; };
+// Même file que les diffusions Lichess (une requête à la fois, limite par IP partagée)
 function fidePhoto(id) {
     const c = fidePhotos.get(id);
     if (c && (c.p || Date.now() - c.at < (c.v ? 86400000 : 3600000))) return c.p || Promise.resolve(c.v);
-    const p = fideSlot().then(() => fetch(`https://lichess.org/api/fide/player/${id}`, { headers: { 'User-Agent': 'CrowdGambit/1.0', Accept: 'application/json' } })
-        .then(r => r.ok ? r.json() : null)
+    const p = lichessBroadcast.get(`/api/fide/player/${id}`, { optional: true }).catch(() => null)
         .then(j => (j?.photo?.small && /^https:\/\/image\.lichess\.org\//.test(j.photo.small)) ? { src: j.photo.small, credit: String(j.photo.credit || '').slice(0, 80) } : null)
         .catch(() => null)
-        .finally(fideFree))
         .then(v => { fidePhotos.set(id, { at: Date.now(), v }); return v; });
     fidePhotos.set(id, { at: Date.now(), v: null, p });
     if (fidePhotos.size > 3000) fidePhotos.delete(fidePhotos.keys().next().value);
@@ -564,7 +559,7 @@ async function verifyTwitchToken(token) {
     if (cached && cached.until > Date.now()) return cached;
 
     const r = await fetch('https://id.twitch.tv/oauth2/validate', {
-        headers: { Authorization: `OAuth ${token}` }
+        headers: { Authorization: `OAuth ${token}` }, signal: AbortSignal.timeout(8000)
     });
     if (r.status === 401) throw Object.assign(new Error('Token Twitch invalide ou expiré'), { status: 401 });
     if (!r.ok) throw Object.assign(new Error(`Twitch HTTP ${r.status}`), { status: 502 });

@@ -1512,7 +1512,13 @@ module.exports = function station({ io, verifyTwitchToken, dataDir, log = consol
             const l = token.slice(4).toLowerCase();
             return LOGIN_RE.test(l) ? l : null;
         }
-        try { return (await verifyTwitchToken(token)).login; } catch { return null; }
+        // Twitch lent ou indisponible (après un redémarrage, tous les jetons sont revérifiés) : deux nouveaux essais
+        // avant de traiter le viewer en anonyme ; seul un jeton refusé (401) est rejeté d'emblée
+        for (let i = 0; i < 3; i++) {
+            try { return (await verifyTwitchToken(token)).login; }
+            catch (e) { if (e.status === 401) return null; await new Promise(r => setTimeout(r, 1500 * (i + 1))); }
+        }
+        return null;
     }
     /** Identité invitée : quelques-unes par adresse IP au plus (les onglets d'un même invité comptent pour une) */
     const guestIp = new Map(); // socket.id -> ip
