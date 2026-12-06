@@ -20,6 +20,7 @@ on:
           - h24-bots
           - h24-status
           - grant
+          - chess-check
       args:
         description: "Options (ex : games=10 moveMs=6000)"
         type: string
