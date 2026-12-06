@@ -130,6 +130,8 @@ app.get('/proxy/chess-moves/', async (req, res) => {
     }
 });
 // Liste des tournois en cours depuis chess.com (search API + filtre qualité)
+// Tournois retransmis sur Lichess (API publique) : chess.com refuse son API interne aux serveurs hébergés
+const lichessBroadcast = require('./lichessBroadcast')({});
 let eventsListCache = null; // { at, promise }
 function fetchEventsList() {
     if (eventsListCache && Date.now() - eventsListCache.at < 60000) return eventsListCache.promise;
@@ -145,7 +147,13 @@ app.get('/proxy/chess-events-list', async (req, res) => {
         res.status(err.status || 500).json({ error: err.message });
     }
 });
+// chess.com (quand il répond) puis Lichess : une source en panne n'empêche pas l'autre
 async function loadEventsList() {
+    const [chess, lichess] = await Promise.allSettled([loadChessComEvents(), lichessBroadcast.events()]);
+    if (chess.status === 'rejected' && lichess.status === 'rejected') throw chess.reason;
+    return [...(lichess.value || []), ...(chess.value || [])];
+}
+async function loadChessComEvents() {
     {
         const now = new Date();
         const r = await chessFetch('https://www.chess.com/events/v1/api/search', {
@@ -219,6 +227,7 @@ const chessEventCache = new Map(); // slug -> { at, promise }
 const CHESS_EVENT_TTL = 4000;
 
 function fetchChessEventRoom(slug) {
+    if (lichessBroadcast.isRoom(slug)) return lichessBroadcast.room(slug);
     const cached = chessEventCache.get(slug);
     if (cached && Date.now() - cached.at < CHESS_EVENT_TTL) return cached.promise;
     const promise = chessFetch(`https://www.chess.com/events/v1/api/room/${encodeURIComponent(slug)}`, {
@@ -249,6 +258,7 @@ app.get('/proxy/chess-event/:slug', async (req, res) => {
 // La réponse de chess.com contient aussi l'analyse moteur (~200 Ko) : on ne garde que les coups.
 const chessGameCache = new Map(); // room/round/game -> { at, promise }
 function fetchChessEventGame(room, round, game) {
+    if (lichessBroadcast.isRoom(room)) return lichessBroadcast.game(room, round, game);
     const key = [room, round, game].join('/');
     const cached = chessGameCache.get(key);
     if (cached && Date.now() - cached.at < CHESS_EVENT_TTL) return cached.promise;
@@ -305,7 +315,7 @@ const liveGame = g => g.result === '*' && g.startAt && g.currentFEN;
 async function scanLiveRooms() {
     const now = Date.now();
     const events = (await fetchEventsList())
-        .filter(e => e.slug && Date.parse(e.startAt) <= now && (!e.endAt || Date.parse(e.endAt) > now));
+        .filter(e => e.slug && !lichessBroadcast.isRoom(e.slug) && Date.parse(e.startAt) <= now && (!e.endAt || Date.parse(e.endAt) > now));
     const candidates = [];
     const openRoom = r => (!r.startAt || Date.parse(r.startAt) <= now + 3600e3) && (!r.endAt || Date.parse(r.endAt) > now);
     // Index des événements par paquets de 4 (cache 60 s)
@@ -348,7 +358,9 @@ async function loadLiveGames() {
         liveRoomsScan = { at: Date.now(), promise };
         promise.catch(() => { liveRoomsScan = null; });
     }
-    const rooms = (await liveRoomsScan.promise).slice(0, LIVE_MAX_ROOMS);
+    // Lichess : une seule requête par tournoi en cours (sa ronde en cours), pas de repérage
+    const lichessGames = lichessBroadcast.liveGames(LIVE_MAX_ROOMS).catch(() => []);
+    const rooms = (await liveRoomsScan.promise.catch(() => [])).slice(0, LIVE_MAX_ROOMS);
     const games = [];
     for (let i = 0; i < rooms.length; i += 4) {
         await Promise.all(rooms.slice(i, i + 4).map(async room => {
@@ -371,6 +383,10 @@ async function loadLiveGames() {
             } catch { /* salle illisible : ignorée */ }
         }));
     }
+    // Même partie sur les deux sources : on garde celle de chess.com
+    const pairKey = g => g.white.fide && g.black.fide ? g.white.fide + '|' + g.black.fide : null;
+    const seen = new Set(games.map(pairKey).filter(Boolean));
+    games.push(...(await lichessGames).filter(g => !seen.has(pairKey(g))));
     const strength = g => (g.white.elo || 0) + (g.black.elo || 0);
     games.sort((a, b) => strength(b) - strength(a));
     return games.slice(0, LIVE_MAX_GAMES);

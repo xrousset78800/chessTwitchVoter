@@ -84,6 +84,9 @@ async function loadTournament(input) {
     let slug = input.trim();
     const match = slug.match(/chess\.com\/events\/([^\/]+)/);
     if (match) slug = match[1];
+    // Lien de diffusion Lichess : lichess.org/broadcast/<nom>/<id du tournoi>
+    const lb = slug.match(/lichess\.org\/broadcast\/[^\/]+\/([A-Za-z0-9]{8})(?:[\/?#]|$)/);
+    if (lb) slug = 'lb-' + lb[1];
     stateT.tournamentSlug = slug; // ← ajout
     const r = await fetch(`${PROXY_BASE_T}/proxy/chess-event/${slug}`);
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
