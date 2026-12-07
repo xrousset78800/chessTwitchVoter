@@ -1639,6 +1639,21 @@ const H24Page = {
         }
     },
 
+    /** Grand écran : la fenêtre entre deux parties commence sous l'en-tête de la colonne de gauche (options votées, issue) */
+    placeModal() {
+        const modal = $('h24-modal');
+        const head = document.querySelector('#page-h24 .watch-head');
+        if (!head) return;
+        if (!this._headObserver && window.ResizeObserver) {
+            this._headObserver = new ResizeObserver(() => this.placeModal());
+            this._headObserver.observe(head);
+            addEventListener('resize', () => this.placeModal());
+        }
+        if (!modal || modal.hidden || !modal.offsetParent) return;
+        const top = innerWidth > 900 ? Math.max(0, Math.round(head.getBoundingClientRect().bottom - modal.offsetParent.getBoundingClientRect().top + 8)) : 0;
+        modal.style.top = top ? `${top}px` : '';
+    },
+
     /** Entre deux parties : récap, votes ou inscription à la place du podium */
     renderStage() {
         const s = this.state;
@@ -1649,6 +1664,7 @@ const H24Page = {
         const modal = $('h24-modal');
         if (modal) modal.hidden = inGame;
         $('page-h24')?.classList.toggle('has-h24-modal', !inGame);
+        if (!inGame) requestAnimationFrame(() => this.placeModal());
         slot.hidden = !inGame;
         this.renderGameSearch();
         if (inGame) this.renderPlay();
