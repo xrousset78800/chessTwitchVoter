@@ -591,11 +591,11 @@ body:not(.sandbox-launch) .sandbox-setup.is-open {
     inset: 0;
     z-index: var(--z-modal);
     align-items: flex-start;
-    justify-content: center;
-    padding: calc(var(--nav-height) + 24px) 16px 24px;
+    /* Calée à gauche, fond léger et sans flou : l'échiquier reste visible à droite */
+    justify-content: flex-start;
+    padding: calc(var(--nav-height) + 16px) 16px 24px;
     overflow-y: auto;
-    background: rgba(0, 0, 0, 0.7);
-    backdrop-filter: blur(3px);
+    background: linear-gradient(90deg, rgba(0, 0, 0, 0.6) 0, rgba(0, 0, 0, 0.6) 500px, rgba(0, 0, 0, 0.15) 620px);
 }
 
 body:not(.sandbox-launch) .sandbox-setup__card {
