@@ -40,6 +40,8 @@
       "missing": "Bierka oczekiwana, ale niewykryta",
       "extra": "Bierka wykryta na polu, które powinno być puste",
       "unknown": "Niezgodność niezlokalizowana przez czujniki",
+      "loopLead": "Szachownica nie odnajduje oczekiwanej pozycji, ale nie wskazuje błędnego pola. Porównaj pole po polu ze schematem:",
+      "loopHint": "Zwykle to bierka między dwoma polami lub na polu, które powinno być puste. „Wyśrodkuj bierki” może wystarczyć; okno zamknie się, gdy szachownica ruszy dalej.",
       "hint": "Ustaw bierki ręcznie zgodnie ze schematem: to okno odświeży się i zamknie, gdy wszystko będzie na miejscu.",
       "close": "Zamknij",
       "ok": "✅ Phantom: pozycja poprawna",

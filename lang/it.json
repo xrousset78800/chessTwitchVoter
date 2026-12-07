@@ -40,6 +40,8 @@
       "missing": "Pezzo atteso ma non rilevato",
       "extra": "Pezzo rilevato su una casa che dovrebbe essere vuota",
       "unknown": "Differenza non localizzata dai sensori",
+      "loopLead": "La scacchiera non ritrova la posizione attesa ma non indica la casa in questione. Confronta casa per casa con lo schema:",
+      "loopHint": "Spesso è un pezzo a cavallo tra due case o su una casa che dovrebbe essere vuota. «Centra i pezzi» può bastare; la finestra si chiude appena la scacchiera riparte.",
       "hint": "Rimetti a mano i pezzi come nello schema: la finestra si aggiorna e si chiude appena è tutto a posto.",
       "close": "Chiudi",
       "ok": "✅ Phantom: posizione corretta",

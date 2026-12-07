@@ -40,6 +40,8 @@
       "missing": "Pieza esperada pero no detectada",
       "extra": "Pieza detectada en una casilla que debería estar vacía",
       "unknown": "Diferencia no localizada por los sensores",
+      "loopLead": "El tablero no encuentra la posición esperada pero no indica la casilla culpable. Compara casilla por casilla con el diagrama:",
+      "loopHint": "Suele ser una pieza entre dos casillas o en una casilla que debería estar vacía. «Centrar piezas» puede bastar; la ventana se cierra en cuanto el tablero continúa.",
       "hint": "Recoloca las piezas a mano como en el esquema: esta ventana se actualiza y se cierra en cuanto todo esté en su sitio.",
       "close": "Cerrar",
       "ok": "✅ Phantom: posición correcta",

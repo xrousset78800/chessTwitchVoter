@@ -40,6 +40,8 @@
       "missing": "Peça esperada, mas não detectada",
       "extra": "Peça detectada em uma casa que deveria estar vazia",
       "unknown": "Diferença não localizada pelos sensores",
+      "loopLead": "O tabuleiro não encontra a posição esperada, mas não indica a casa com problema. Compara casa a casa com o diagrama:",
+      "loopHint": "Normalmente é uma peça entre duas casas ou numa casa que devia estar vazia. «Centrar peças» pode bastar; a janela fecha-se assim que o tabuleiro retomar.",
       "hint": "Recoloque as peças à mão como no diagrama: esta janela se atualiza e fecha assim que tudo estiver no lugar.",
       "close": "Fechar",
       "ok": "✅ Phantom: posição correta",

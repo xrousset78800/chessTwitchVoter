@@ -40,6 +40,8 @@
       "missing": "Beklenen ama algılanmayan taş",
       "extra": "Boş olması gereken karede algılanan taş",
       "unknown": "Sensörlerin yerini bulamadığı uyumsuzluk",
+      "loopLead": "Tahta beklenen konumu bulamıyor ama hangi karenin sorunlu olduğunu söylemiyor. Şemayla kare kare karşılaştır:",
+      "loopHint": "Genellikle iki kare arasında duran ya da boş olması gereken bir karede duran bir taştır. «Taşları ortala» yetebilir; tahta devam edince pencere kapanır.",
       "hint": "Taşları şemadaki gibi elle yerleştir: her şey yerine oturunca bu pencere güncellenir ve kapanır.",
       "close": "Kapat",
       "ok": "✅ Phantom: pozisyon doğru",

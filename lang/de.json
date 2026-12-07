@@ -40,6 +40,8 @@
       "missing": "Figur erwartet, aber nicht erkannt",
       "extra": "Figur auf einem Feld erkannt, das leer sein sollte",
       "unknown": "Abweichung von den Sensoren nicht lokalisiert",
+      "loopLead": "Das Brett findet die erwartete Stellung nicht, nennt aber das betroffene Feld nicht. Vergleiche Feld für Feld mit dem Diagramm:",
+      "loopHint": "Meist steht eine Figur zwischen zwei Feldern oder auf einem Feld, das leer sein sollte. „Figuren zentrieren“ kann reichen; das Fenster schließt sich, sobald das Brett weitermacht.",
       "hint": "Stell die Figuren wie gezeigt von Hand zurück: Dieses Fenster aktualisiert sich und schließt sich, sobald alles stimmt.",
       "close": "Schließen",
       "ok": "✅ Phantom: Stellung korrekt",

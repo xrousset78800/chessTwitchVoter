@@ -40,6 +40,8 @@
       "missing": "Piece expected but not detected",
       "extra": "Piece detected on a square that should be empty",
       "unknown": "Mismatch not located by the sensors",
+      "loopLead": "The board can't find the expected position but doesn't say which square is wrong. Compare square by square with the diagram:",
+      "loopHint": "Usually a piece straddling two squares or sitting on a square that should be empty. “Center pieces” may be enough; this window closes as soon as the board resumes.",
       "hint": "Put the pieces back by hand as shown: this window updates and closes as soon as everything is in place.",
       "close": "Close",
       "ok": "✅ Phantom: position correct",

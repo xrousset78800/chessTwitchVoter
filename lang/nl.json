@@ -40,6 +40,8 @@
       "missing": "Stuk verwacht maar niet gedetecteerd",
       "extra": "Stuk gedetecteerd op een veld dat leeg zou moeten zijn",
       "unknown": "Afwijking niet gelokaliseerd door de sensoren",
+      "loopLead": "Het bord vindt de verwachte stelling niet, maar zegt niet welk veld fout is. Vergelijk veld voor veld met het diagram:",
+      "loopHint": "Meestal staat een stuk tussen twee velden of op een veld dat leeg hoort te zijn. „Stukken centreren” kan volstaan; het venster sluit zodra het bord verdergaat.",
       "hint": "Zet de stukken met de hand terug zoals op het schema: dit venster werkt zich bij en sluit zodra alles op zijn plek staat.",
       "close": "Sluiten",
       "ok": "✅ Phantom: stelling klopt",

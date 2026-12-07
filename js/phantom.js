@@ -481,6 +481,7 @@ class PhantomChessboard {
                     this.bumpMoveTimeout();
                     this.log(`📊 État: ${state}`, 'received');
                     this.watchWaitingSide(state);
+                    this.watchMismatchLoop(state);
                 };
                 this.characteristics.state.addEventListener('characteristicvaluechanged', this._onState);
             } catch (e) { }
@@ -549,6 +550,7 @@ class PhantomChessboard {
                     this.lastErrorCount = 1;
                 }
                 const d = this.describeSensorError(dataStr);
+                if (d && !dataStr.startsWith('CLEAN')) this.lastSensorDetail = d;
                 if (dataStr.startsWith('CLEAN')) {   // « CLEAN: Match. » : capteurs conformes
                     if (!repeat) this.log(d ? `🧲 Capteurs OK : ${d.seen}/${d.total} pièces détectées` : '🧲 Capteurs OK', 'success');
                     window.dispatchEvent(new CustomEvent('phantomSensorsOk'));
@@ -675,6 +677,40 @@ class PhantomChessboard {
             try { await this.sendCommand(this.OP_CODES.SIDE, '2'); } catch (e) { }
             this.watchWaitingSide(this.boardState);
         }, this.sideRetryMs ?? 3000);
+    }
+
+    /**
+     * L'échiquier peut boucler « Setting Up » ↔ « Managing Mismatch » (il bippe) sans envoyer
+     * d'ERROR_MSG avec les relevés des capteurs : au 3e « Managing Mismatch » en 30 s, on affiche
+     * quand même la position attendue (avec les cases du dernier relevé s'il porte sur cette position).
+     * La boucle finie (autre état), la fenêtre se referme.
+     */
+    watchMismatchLoop(state) {
+        const mismatch = /mismatch/i.test(state || '');
+        const settingUp = /setting\s*up/i.test(state || '');
+        if (!mismatch && !settingUp) {
+            this._mismatchTimes = [];
+            if (this._mismatchLoop) {
+                this._mismatchLoop = false;
+                window.dispatchEvent(new CustomEvent('phantomSensorsOk'));
+            }
+            return;
+        }
+        if (!mismatch) return;
+        const now = Date.now();
+        this._mismatchTimes = (this._mismatchTimes || []).filter(t => now - t < 30000).concat(now);
+        if (this._mismatchTimes.length < 3 || !this.lastFenSent) return;
+        const expected = this.fenToMatrix(this.lastFenSent);
+        const last = this.lastSensorDetail?.expected === expected ? this.lastSensorDetail : null;
+        if (!this._mismatchLoop) {
+            this._mismatchLoop = true;
+            this.log('⚠️ Phantom bloqué sur un écart de position (sans relevé des capteurs)' +
+                (last ? ` ; dernier relevé : manquantes ${last.missing.join(' ') || '-'}, en trop ${last.extra.join(' ') || '-'}` : ''), 'warn');
+            this.recordError('mismatch loop', last);
+        }
+        window.dispatchEvent(new CustomEvent('phantomSensorMismatch', {
+            detail: last || { expected, missing: [], extra: [], seen: null, total: null, unlocated: true }
+        }));
     }
 
     /**

@@ -106,16 +106,20 @@ export function showSensorAlert(d) {
     root.dataset.expected = d.expected;
     root.querySelector('.phantom-sensor__modal').classList.remove('is-ok');
     root.querySelector('#phantom-sensor-title').textContent = t('phantom.sensor.title', null, '⚠️ Phantom : position incorrecte');
-    root.querySelector('.phantom-sensor__lead').textContent = t('phantom.sensor.lead', { seen: d.seen, total: d.total },
-        `L'échiquier ne détecte pas la position attendue (${d.seen}/${d.total} pièces détectées). Voici la position souhaitée :`);
+    root.querySelector('.phantom-sensor__lead').textContent = d.unlocated
+        ? t('phantom.sensor.loopLead', null, "L'échiquier n'arrive pas à retrouver la position attendue mais n'indique pas la case en cause. Compare case par case avec le schéma :")
+        : t('phantom.sensor.lead', { seen: d.seen, total: d.total },
+            `L'échiquier ne détecte pas la position attendue (${d.seen}/${d.total} pièces détectées). Voici la position souhaitée :`);
     root.querySelector('.phantom-sensor__board').innerHTML = boardHtml(d.expected, d.missing, d.extra);
     const items = [];
     if (d.missing.length) items.push(`<li><span class="phantom-sensor__dot is-missing"></span>${esc(t('phantom.sensor.missing', null, 'Pièce attendue mais non détectée'))} : <b>${esc(d.missing.join(' '))}</b></li>`);
     if (d.extra.length) items.push(`<li><span class="phantom-sensor__dot is-extra"></span>${esc(t('phantom.sensor.extra', null, 'Pièce détectée sur une case qui devrait être vide'))} : <b>${esc(d.extra.join(' '))}</b></li>`);
     if (!items.length) items.push(`<li>${esc(t('phantom.sensor.unknown', null, 'Écart non localisé par les capteurs'))}</li>`);
     root.querySelector('.phantom-sensor__legend').innerHTML = items.join('');
-    root.querySelector('.phantom-sensor__hint').textContent = t('phantom.sensor.hint', null,
-        'Replace les pièces à la main comme sur le schéma : la fenêtre se met à jour et se ferme dès que tout est en place.');
+    root.querySelector('.phantom-sensor__hint').textContent = d.unlocated
+        ? t('phantom.sensor.loopHint', null, 'Souvent une pièce à cheval sur deux cases ou posée sur une case qui devrait être vide. « Centrer les pièces » peut suffire ; la fenêtre se ferme dès que l\'échiquier repart.')
+        : t('phantom.sensor.hint', null,
+            'Replace les pièces à la main comme sur le schéma : la fenêtre se met à jour et se ferme dès que tout est en place.');
     labelButtons(root);
     root.classList.add('is-active');
 }
