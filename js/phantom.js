@@ -62,13 +62,20 @@ class PhantomChessboard {
         this.moveDoneResolver = null;
         this.moveTimeout = null;
         this.MOVE_TIMEOUT_MS = 30000; // 30 secondes max par mouvement
-        // Recalibration automatique tous les N coups (0 : jamais), cf. maybeAutoRecalibrate
+        // Coups joués depuis la dernière calibration (historique des erreurs)
         this.movesSinceCal = 0;
-        this.autoRecalEvery = 40;
+        // Calibration avant la mise en place d'une nouvelle partie, toutes les N parties (0 : jamais), cf. dueCalibration.
+        // La calibration ne déplace le chariot que sur les cases de départ : elle n'a de sens qu'à l'initialisation.
+        this.autoRecalEvery = 3;
+        this.gamesSinceCal = 0;
         try {
-            const v = localStorage.getItem('phantomAutoRecal');
+            const v = localStorage.getItem('phantomAutoRecalGames');
             if (v !== null) this.autoRecalEvery = Number(v) || 0;
+            this.gamesSinceCal = Number(localStorage.getItem('phantomGamesSinceCal')) || 0;
         } catch (e) { }
+        // Dames de rechange posées au cimetière : blanche en a0, noire en a9 (localStorage phantomSpareQueens = '0' : aucune)
+        this.spareQueens = true;
+        try { this.spareQueens = localStorage.getItem('phantomSpareQueens') !== '0'; } catch (e) { }
         this.savedTimerState = null; // Pour la pause du timer de vote
 
         // 🆕 Webcam
@@ -220,11 +227,22 @@ class PhantomChessboard {
 
         this.log(`🎯 Traitement du coup (${remaining} restants)`, 'info');
 
+        const isMove = this.lastFenSent !== null;   // sinon mise en place complète (GAME_START)
+        const newGame = !isMove && fen.split(' ')[0] === 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR';
+        // Nouvelle partie et calibration due : calibration d'abord, puis mise en place de la dernière position demandée
+        if (newGame && this.dueCalibration()) {
+            const target = this.moveQueue.length ? this.moveQueue[this.moveQueue.length - 1] : fen;
+            this.log(`🛠️ Calibration avant la nouvelle partie (${this.gamesSinceCal} parties depuis la dernière)`, 'info');
+            this.isMoving = false;
+            this.recalibrate(() => target);
+            return;
+        }
+
         try {
             // Exécuter le mouvement et attendre BLE_MOVE_DONE
-            const isMove = this.lastFenSent !== null;   // sinon mise en place complète (GAME_START)
             const r = await this.syncPositionAndWait(fen);
             if (isMove) this.movesSinceCal++;
+            if (newGame) this.setGamesSinceCal(this.gamesSinceCal + 1);
             if (r === 'timeout') this.log("⏭️ Pas de confirmation de l'échiquier : on passe à la suite", 'warn');
             else this.log('✅ Mouvement terminé', 'success');
         } catch (error) {
@@ -245,7 +263,6 @@ class PhantomChessboard {
             this.isMoving = false;
             // Émettre l'événement APRÈS que BLE_MOVE_DONE a été reçu
             window.dispatchEvent(new CustomEvent('phantomMoveComplete'));
-            this.maybeAutoRecalibrate();
             return;
         }
 
@@ -350,7 +367,22 @@ class PhantomChessboard {
         }
         matrix += '..........'; // Dernière ligne (cimetière)
 
-        return matrix;
+        return this.withSpareQueens(matrix, position);
+    }
+
+    /**
+     * Dames de rechange : la blanche en a0 (index 19), la noire en a9 (index 10), annoncées au Phantom
+     * tant que la couleur n'a pas deux dames sur l'échiquier. Une promotion en deuxième dame retire la
+     * dame de rechange de la position voulue : le Phantom va la chercher au cimetière pour la poser.
+     * Une dame prise ensuite (une seule de nouveau) : le Phantom ramène une dame en a0 / a9.
+     */
+    withSpareQueens(matrix, position) {
+        if (!this.spareQueens) return matrix;
+        const count = (c) => position.split(c).length - 1;
+        const m = matrix.split('');
+        if (count('Q') < 2) m[19] = 'Q';
+        if (count('q') < 2) m[10] = 'q';
+        return m.join('');
     }
 
     formatMatrix(matrix) {
@@ -679,8 +711,8 @@ class PhantomChessboard {
         this.recalibrating = true;   // positions reçues pendant la réparation : gardées pour après
         this.pendingFen = null;
         this.movesSinceCal = 0;
+        this.setGamesSinceCal(0);
         this.lastError = null;
-        clearTimeout(this._autoRecalTimer);
         window.dispatchEvent(new CustomEvent('phantomMoveStart'));
         this.showBlockingOverlay?.(window.tt('ui.phantom.repairing'), 0);
         let ok = false;
@@ -795,22 +827,18 @@ class PhantomChessboard {
     }
 
     /**
-     * Recalibration automatique : la mécanique (moteurs pas à pas, sans retour de position)
-     * peut perdre quelques pas à chaque déplacement et se décaler peu à peu. Tous les
-     * `autoRecalEvery` coups, une fois le Phantom au repos, on relance la calibration
-     * (retour en butée) puis on repose la position. 0 : désactivé.
+     * Calibration automatique : la mécanique (moteurs pas à pas, sans retour de position) peut perdre
+     * quelques pas et se décaler peu à peu. La calibration ne passe que par les cases de départ :
+     * on la fait avant de mettre en place une nouvelle partie, toutes les `autoRecalEvery` parties. 0 : jamais.
      */
-    maybeAutoRecalibrate() {
-        if (!this.autoRecalEvery || this.movesSinceCal < this.autoRecalEvery) return;
-        clearTimeout(this._autoRecalTimer);
-        this._autoRecalTimer = setTimeout(() => {
-            // Occupé (nouveau coup, réparation) : on réessaiera à la fin du prochain coup
-            if (!this.isConnected || this.isMoving || this.moveQueue.length || this.recalibrating || this.repairing) return;
-            const fen = this.lastFenSent;
-            if (!fen) return;
-            this.log(`🛠️ Recalibration automatique (${this.movesSinceCal} coups depuis la dernière)`, 'info');
-            this.recalibrate(() => fen);
-        }, this.autoRecalDelayMs ?? 2500);
+    dueCalibration() {
+        return !!this.autoRecalEvery && this.gamesSinceCal >= this.autoRecalEvery;
+    }
+
+    /** Parties mises en place depuis la dernière calibration (gardé dans le navigateur : la mécanique ne se recale pas au rechargement) */
+    setGamesSinceCal(n) {
+        this.gamesSinceCal = n;
+        try { localStorage.setItem('phantomGamesSinceCal', String(n)); } catch (e) { }
     }
 
     async snapToCenter() {
@@ -831,8 +859,8 @@ class PhantomChessboard {
         this.recalibrating = true;
         this.pendingFen = null;
         this.movesSinceCal = 0;
+        this.setGamesSinceCal(0);
         this.lastError = null;
-        clearTimeout(this._autoRecalTimer);
         const sleep = ms => new Promise(r => setTimeout(r, ms));
         window.dispatchEvent(new CustomEvent('phantomMoveStart'));   // le minuteur de vote attend
         this.showBlockingOverlay?.(window.tt?.('ui.phantom.calibrating') || 'Calibration du Phantom...', 0);
@@ -1475,12 +1503,11 @@ document.addEventListener('change', (e) => {
     const phantom = window.phantomChessboard;
     if (!sel || !phantom) return;
     phantom.autoRecalEvery = Number(sel.value) || 0;
-    try { localStorage.setItem('phantomAutoRecal', String(phantom.autoRecalEvery)); } catch (err) { }
+    try { localStorage.setItem('phantomAutoRecalGames', String(phantom.autoRecalEvery)); } catch (err) { }
     phantom.log(phantom.autoRecalEvery
-        ? `🛠️ Recalibration automatique tous les ${phantom.autoRecalEvery} coups (${phantom.movesSinceCal} depuis la dernière)`
-        : '🛠️ Recalibration automatique désactivée', 'info');
+        ? `🛠️ Calibration avant une nouvelle partie toutes les ${phantom.autoRecalEvery} parties (${phantom.gamesSinceCal} depuis la dernière)`
+        : '🛠️ Calibration automatique désactivée', 'info');
     refreshPhantomAutoRecalControls();
-    phantom.maybeAutoRecalibrate();
 });
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', refreshPhantomAutoRecalControls);
 else refreshPhantomAutoRecalControls();
