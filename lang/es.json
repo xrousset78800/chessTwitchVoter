@@ -917,7 +917,10 @@
       "camFlipH": "Voltear horizontalmente"
     },
     "gsearch": {
-      "ph": "Imponer una partida: jugador, torneo…",
+      "ph": "Imponer una partida: jugador, torneo, enlace…",
+      "tourney": "Ver las partidas de este torneo",
+      "loading": "Cargando…",
+      "noLive": "No hay partidas en curso en este torneo",
       "none": "No hay partidas en directo",
       "noMatch": "Ninguna partida encontrada",
       "force": "Imponer esta partida",

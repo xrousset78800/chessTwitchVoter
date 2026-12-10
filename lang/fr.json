@@ -1009,7 +1009,10 @@
       "camFlipH": "Inverser horizontalement"
     },
     "gsearch": {
-      "ph": "Imposer une partie : joueur, tournoi…",
+      "ph": "Imposer une partie : joueur, tournoi, lien…",
+      "tourney": "Voir les parties de ce tournoi",
+      "loading": "Chargement…",
+      "noLive": "Aucune partie en cours dans ce tournoi",
       "none": "Aucune partie en direct",
       "noMatch": "Aucune partie trouvée",
       "force": "Imposer cette partie",

@@ -917,7 +917,10 @@
       "camFlipH": "Horizontal spiegeln"
     },
     "gsearch": {
-      "ph": "Partie festlegen: Spieler, Turnier…",
+      "ph": "Partie erzwingen: Spieler, Turnier, Link…",
+      "tourney": "Partien dieses Turniers anzeigen",
+      "loading": "Wird geladen…",
+      "noLive": "Keine laufende Partie in diesem Turnier",
       "none": "Keine Live-Partien",
       "noMatch": "Keine Partie gefunden",
       "force": "Diese Partie festlegen",

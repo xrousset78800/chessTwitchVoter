@@ -107,7 +107,7 @@ const isBotLogin = (login) => /^(bot_|sim_)/.test(login || '');
 /** chess.js 1.x lève une exception sur un coup illégal : null à la place */
 const tryMove = (chess, m) => { try { return chess.move(m); } catch { return null; } };
 
-module.exports = function station({ io, verifyTwitchToken, dataDir, log = console.log, durations = {}, liveGames = null, fetchRoom = null, fetchGame = null, economy = null }) {
+module.exports = function station({ io, verifyTwitchToken, dataDir, log = console.log, durations = {}, liveGames = null, fetchRoom = null, fetchGame = null, economy = null, events = null, eventGames = null }) {
     Object.assign(DUR, durations);
 
     // ------------------------------------------------------------------ puzzles (CSV Lichess)
@@ -932,7 +932,7 @@ module.exports = function station({ io, verifyTwitchToken, dataDir, log = consol
     }
 
     // ------------------------------------------------------------------ prédiction (vraie partie de tournoi)
-    const pred = { cands: [], all: [], timer: null };
+    const pred = { cands: [], all: [], timer: null, picked: new Map() };   // picked : parties lues par la régie dans un tournoi (id -> partie)
     /** Parties candidates : en direct, cadence d'au moins 10 min, les plus fortes (somme des Elo) */
     function refreshCands() {
         if (!liveGames) return Promise.resolve();
@@ -1597,10 +1597,28 @@ module.exports = function station({ io, verifyTwitchToken, dataDir, log = consol
             refreshCands().then(() => ack({ games: pred.all.slice(0, 500).map(x => ({ id: String(x.id), white: x.white, black: x.black,
                 event: x.event?.name || x.room?.name || '', round: x.round || null, tc: x.tc || null, move: moveNo(x) })) }));
         });
+        // Régie : tournois en cours, puis parties d'un tournoi choisi (nom, slug ou lien, comme la page Tournois)
+        socket.on('h24:events', (data = {}, ack) => {
+            if (typeof ack !== 'function') return;
+            if (!REGIE.has(me()) || !events) return ack({ events: [] });
+            Promise.resolve().then(events).then(list => ack({ events: (list || []).slice(0, 200) }), () => ack({ events: [] }));
+        });
+        socket.on('h24:eventGames', (data = {}, ack) => {
+            if (typeof ack !== 'function') return;
+            if (!REGIE.has(me()) || !eventGames) return ack({ games: [] });
+            const moveNo = (x) => parseInt(String(x.fen).split(' ')[5], 10) || 1;
+            Promise.resolve(String(data.slug || '').slice(0, 300)).then(eventGames).then(r => {
+                const games = (r?.games || []).filter(x => x.room?.slug && x.id && x.fen).slice(0, 200);
+                for (const x of games) pred.picked.set(String(x.id), x);
+                while (pred.picked.size > 400) pred.picked.delete(pred.picked.keys().next().value);
+                ack({ event: r?.event || '', games: games.map(x => ({ id: String(x.id), white: x.white, black: x.black,
+                    event: x.event?.name || x.room?.name || '', round: x.round || null, tc: x.tc || null, move: moveNo(x) })) });
+            }, () => ack({ games: [] }));
+        });
         socket.on('h24:forceGame', (data = {}) => {
             const l = me(), b = s.ballot;
             if (!l || !REGIE.has(l) || !b || b.winner !== undefined || b.loading || !['voteMode', 'voteOptions'].includes(s.phase)) return;
-            const x = pred.all.find(g => String(g.id) === String(data.id ?? ''));
+            const x = pred.all.find(g => String(g.id) === String(data.id ?? '')) || pred.picked.get(String(data.id ?? ''));
             let info = null;
             try { info = x && new Chess(x.fen) && gameInfo(x); } catch { info = null; }
             if (!info) return;

@@ -220,6 +220,9 @@ const H24Page = {
             if (pw) { if (!pw.disabled) this.socket?.emit('h24:winner', { pick: pw.dataset.h24Winner }); return; }
             const fg = e.target.closest('[data-h24-force-game]');
             if (fg) { this.socket?.emit('h24:forceGame', { id: fg.dataset.h24ForceGame }); return; }
+            const ge = e.target.closest('[data-h24-gs-event]');
+            if (ge) { this.openSearchEvent(ge.dataset.h24GsEvent, ge.dataset.h24GsName || ''); return; }
+            if (e.target.closest('[data-h24-gs-back]')) { this.gsearchEvent = null; this.paintGameSearch(); return; }
             const fp = e.target.closest('[data-h24-force]');
             if (fp) { this.socket?.emit('h24:force', { phase: fp.dataset.h24Force }); return; }
             if (e.target.closest('[data-h24-quit]')) { this.socket?.emit('h24:quit'); return; }
@@ -2059,7 +2062,11 @@ const H24Page = {
         const on = !!this.me.regie && ['voteMode', 'voteOptions'].includes(this.state?.phase) && !!b
             && (b.winner === undefined || b.winner === null) && !b.loading;
         box.hidden = !on;
-        if (!on) { clearInterval(this.gsearchTimer); this.gsearchTimer = 0; return; }
+        if (!on) {
+            // Entre deux votes de réglage, le tournoi ouvert reste ouvert ; on le referme en quittant les votes
+            if (!['voteMode', 'voteOptions'].includes(this.state?.phase)) { clearInterval(this.gsearchTimer); this.gsearchTimer = 0; this.gsearchEvent = null; }
+            return;
+        }
         const input = $('h24-gsearch-q');
         if (!input._bound) {
             input._bound = true;
@@ -2067,32 +2074,70 @@ const H24Page = {
             input.addEventListener('keydown', (e) => {
                 if (e.key !== 'Enter') return;
                 e.preventDefault();
-                $('h24-gsearch-list')?.querySelector('[data-h24-force-game]')?.click();
+                const l = $('h24-gsearch-list');
+                (l?.querySelector('[data-h24-force-game]') || l?.querySelector('[data-h24-gs-event]'))?.click();
             });
         }
         if (!this.gsearchTimer) {
             const load = () => this.socket?.emit('h24:games', {}, (r) => { this.gsearchGames = r?.games || []; this.paintGameSearch(); });
             load();
             this.gsearchTimer = setInterval(load, 30000);
+            // Tournois en cours (comme la page Tournois) : une partie absente de la liste se choisit dans son tournoi
+            this.socket?.emit('h24:events', {}, (r) => { this.gsearchEvents = r?.events || []; this.paintGameSearch(); });
         }
+    },
+
+    /** Régie : parties en cours d'un tournoi (slug, lien chess.com / Lichess ou tournoi de la liste) */
+    openSearchEvent(slug, name) {
+        const req = (this.gsearchReq = (this.gsearchReq || 0) + 1);
+        this.gsearchEvent = { slug, name: name || slug, games: null };
+        const input = $('h24-gsearch-q');
+        if (input) input.value = '';
+        this.paintGameSearch();
+        this.socket?.emit('h24:eventGames', { slug }, (r) => {
+            if (req !== this.gsearchReq || !this.gsearchEvent) return;
+            this.gsearchEvent = { slug, name: r?.event || name || slug, games: r?.games || [] };
+            this.paintGameSearch();
+        });
     },
 
     paintGameSearch() {
         const list = $('h24-gsearch-list');
         if (!list) return;
         const norm = (v) => String(v ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
-        const words = norm($('h24-gsearch-q')?.value).split(/\s+/).filter(Boolean);
-        const all = this.gsearchGames;
-        if (!words.length || !all) { list.innerHTML = all && !all.length ? `<p class="h24-gsearch__empty">${esc(t('h24.gsearch.none', null, 'Aucune partie en direct'))}</p>` : ''; return; }
-        const hay = (g) => norm([g.white?.name, g.white?.title, g.black?.name, g.black?.title, g.event, g.round && `r${g.round}`].join(' '));
-        const found = all.filter(g => { const h = hay(g); return words.every(w => h.includes(w)); });
+        const raw = String($('h24-gsearch-q')?.value || '').trim();
+        const words = norm(raw).split(/\s+/).filter(Boolean);
         const side = (p) => `${p?.title ? `<b>${esc(p.title)}</b> ` : ''}${esc(p?.name || '?')}${p?.elo ? ` <small>${esc(p.elo)}</small>` : ''}`;
         const tcOf = (v) => { const m = String(v || '').replace(/^\d+\//, '').match(/^(\d+)(?:\+(\d+))?/); return m ? `${Math.round(Number(m[1]) / 60)}′${m[2] ? `+${m[2]}″` : ''}` : ''; };
-        list.innerHTML = found.length ? found.slice(0, 12).map(g => `<button type="button" class="h24-gsearch__item" data-h24-force-game="${esc(g.id)}" title="${esc(t('h24.gsearch.force', null, 'Imposer cette partie'))}">
+        const hay = (g) => norm([g.white?.name, g.white?.title, g.black?.name, g.black?.title, g.event, g.round && `r${g.round}`].join(' '));
+        const gameBtn = (g) => `<button type="button" class="h24-gsearch__item" data-h24-force-game="${esc(g.id)}" title="${esc(t('h24.gsearch.force', null, 'Imposer cette partie'))}">
                 <span class="h24-gsearch__players">${side(g.white)} – ${side(g.black)}</span>
-                <span class="h24-gsearch__meta">${esc(g.event)}${g.round ? ` · R${esc(g.round)}` : ''}${tcOf(g.tc) ? ` · ${esc(tcOf(g.tc))}` : ''} · ${esc(t('h24.gsearch.move', { n: g.move }, `coup ${g.move}`))}</span>
-            </button>`).join('') + (found.length > 12 ? `<p class="h24-gsearch__empty">+${found.length - 12}</p>` : '')
-            : `<p class="h24-gsearch__empty">${esc(t('h24.gsearch.noMatch', null, 'Aucune partie trouvée'))}</p>`;
+                <span class="h24-gsearch__meta">${esc(g.event)}${g.round ? ` · ${/^\d+$/.test(g.round) ? 'R' : ''}${esc(g.round)}` : ''}${tcOf(g.tc) ? ` · ${esc(tcOf(g.tc))}` : ''} · ${esc(t('h24.gsearch.move', { n: g.move }, `coup ${g.move}`))}</span>
+            </button>`;
+        const empty = (msg) => `<p class="h24-gsearch__empty">${esc(msg)}</p>`;
+        // Tournoi ouvert : toutes ses parties en cours (le champ filtre parmi elles)
+        const ev = this.gsearchEvent;
+        if (ev) {
+            const head = `<button type="button" class="h24-gsearch__back" data-h24-gs-back><i class="fas fa-arrow-left"></i> ${esc(ev.name)}</button>`;
+            if (!ev.games) { list.innerHTML = head + empty(t('h24.gsearch.loading', null, 'Chargement…')); return; }
+            const found = ev.games.filter(g => { const h = hay(g); return words.every(w => h.includes(w)); });
+            list.innerHTML = head + (found.length ? found.slice(0, 40).map(gameBtn).join('') + (found.length > 40 ? empty(`+${found.length - 40}`) : '')
+                : empty(ev.games.length ? t('h24.gsearch.noMatch', null, 'Aucune partie trouvée') : t('h24.gsearch.noLive', null, 'Aucune partie en cours dans ce tournoi')));
+            return;
+        }
+        const all = this.gsearchGames;
+        if (!words.length || !all) { list.innerHTML = all && !all.length ? empty(t('h24.gsearch.none', null, 'Aucune partie en direct')) : ''; return; }
+        const found = all.filter(g => { const h = hay(g); return words.every(w => h.includes(w)); });
+        // Tournois dont le nom correspond, et le texte tapé lui-même s'il ressemble à un slug ou à un lien
+        const evs = (this.gsearchEvents || []).filter(e => { const h = norm(`${e.name} ${e.slug}`); return words.every(w => h.includes(w)); }).slice(0, 6);
+        const slugLike = !/\s/.test(raw) && /[-/]/.test(raw) && raw.length >= 3 && !evs.some(e => e.slug === raw);
+        const evBtn = (slug, label) => `<button type="button" class="h24-gsearch__item h24-gsearch__event" data-h24-gs-event="${esc(slug)}" data-h24-gs-name="${esc(label)}" title="${esc(t('h24.gsearch.tourney', null, 'Voir les parties de ce tournoi'))}">
+                <span class="h24-gsearch__players"><i class="fas fa-trophy"></i> ${esc(label)}</span>
+                <span class="h24-gsearch__meta">${esc(t('h24.gsearch.tourney', null, 'Voir les parties de ce tournoi'))}</span>
+            </button>`;
+        const events = evs.map(e => evBtn(e.slug, e.name)).join('') + (slugLike ? evBtn(raw, raw) : '');
+        list.innerHTML = (found.length ? found.slice(0, 12).map(gameBtn).join('') + (found.length > 12 ? empty(`+${found.length - 12}`) : '')
+            : events ? '' : empty(t('h24.gsearch.noMatch', null, 'Aucune partie trouvée'))) + events;
     },
 
     cardHtml() {

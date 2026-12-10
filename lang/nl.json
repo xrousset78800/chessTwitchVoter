@@ -917,7 +917,10 @@
       "camFlipH": "Horizontaal spiegelen"
     },
     "gsearch": {
-      "ph": "Partij opleggen: speler, toernooi…",
+      "ph": "Partij afdwingen: speler, toernooi, link…",
+      "tourney": "Partijen van dit toernooi tonen",
+      "loading": "Laden…",
+      "noLive": "Geen lopende partij in dit toernooi",
       "none": "Geen live partijen",
       "noMatch": "Geen partij gevonden",
       "force": "Deze partij opleggen",

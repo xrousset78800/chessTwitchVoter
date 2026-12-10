@@ -1009,7 +1009,10 @@
       "camFlipH": "Flip horizontally"
     },
     "gsearch": {
-      "ph": "Force a game: player, event…",
+      "ph": "Force a game: player, event, link…",
+      "tourney": "Show this event’s games",
+      "loading": "Loading…",
+      "noLive": "No game in progress in this event",
       "none": "No live games",
       "noMatch": "No game found",
       "force": "Force this game",

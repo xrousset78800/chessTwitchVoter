@@ -355,6 +355,25 @@ async function scanLiveRooms() {
     return rooms.sort((a, b) => b.live - a.live);
 }
 
+/** Parties en cours d'une salle (réponse chess.com, ou Lichess au même format) → format de /api/tournament/live */
+function roomLiveGames(body, event, room) {
+    const out = [];
+    for (const g of body?.games || []) {
+        if (!liveGame(g)) continue;
+        const round = (body.rounds || []).find(x => x.id === g.roundId);
+        out.push({
+            event: { slug: event.slug, name: event.name, index: event.type === 'index' },
+            room: { slug: room.slug, name: room.name },
+            id: g.id, slug: g.slug, round: round?.slug || null,
+            white: { name: g.white?.preferredShortName?.trim() || String(g.slug).split('-')[0], elo: g.whiteElo ?? null, title: g.whiteTitle || null, fide: g.white?.fideId ? String(g.white.fideId) : null },
+            black: { name: g.black?.preferredShortName?.trim() || String(g.slug).split('-')[1], elo: g.blackElo ?? null, title: g.blackTitle || null, fide: g.black?.fideId ? String(g.black.fideId) : null },
+            fen: g.currentFEN, startAt: g.startAt,
+            tc: body.room?.timeControl || null,
+        });
+    }
+    return out;
+}
+
 async function loadLiveGames() {
     if (!liveRoomsScan || Date.now() - liveRoomsScan.at > LIVE_SCAN_TTL) {
         const promise = scanLiveRooms();
@@ -369,27 +388,20 @@ async function loadLiveGames() {
         await Promise.all(rooms.slice(i, i + 4).map(async room => {
             try {
                 const r = await fetchChessEventRoom(room.slug);
-                if (!r.ok) return;
-                for (const g of r.body.games || []) {
-                    if (!liveGame(g)) continue;
-                    const round = (r.body.rounds || []).find(x => x.id === g.roundId);
-                    games.push({
-                        event: { slug: room.event.slug, name: room.event.name, index: room.event.type === 'index' },
-                        room: { slug: room.slug, name: room.name },
-                        id: g.id, slug: g.slug, round: round?.slug || null,
-                        white: { name: g.white?.preferredShortName?.trim() || String(g.slug).split('-')[0], elo: g.whiteElo ?? null, title: g.whiteTitle || null, fide: g.white?.fideId ? String(g.white.fideId) : null },
-                        black: { name: g.black?.preferredShortName?.trim() || String(g.slug).split('-')[1], elo: g.blackElo ?? null, title: g.blackTitle || null, fide: g.black?.fideId ? String(g.black.fideId) : null },
-                        fen: g.currentFEN, startAt: g.startAt,
-                        tc: r.body.room?.timeControl || null,
-                    });
-                }
+                if (r.ok) games.push(...roomLiveGames(r.body, room.event, room));
             } catch { /* salle illisible : ignorée */ }
         }));
     }
     // Même partie sur les deux sources : on garde celle de chess.com
     const pairKey = g => g.white.fide && g.black.fide ? g.white.fide + '|' + g.black.fide : null;
+    // (cadence : chess.com donne parfois la base en minutes, « 90+30 » au championnat du monde, lue comme du bullet ;
+    // celle de Lichess, plus longue, l'emporte alors)
     const seen = new Set(games.map(pairKey).filter(Boolean));
-    games.push(...(await lichessGames).filter(g => !seen.has(pairKey(g))));
+    const lich = await lichessGames;
+    const lichTc = new Map(lich.filter(g => pairKey(g) && g.tc).map(g => [pairKey(g), g.tc]));
+    const base = tc => parseInt(String(tc || '').replace(/^\d+\//, ''), 10) || 0;
+    for (const g of games) { const tc = lichTc.get(pairKey(g)); if (tc && base(tc) > base(g.tc)) g.tc = tc; }
+    games.push(...lich.filter(g => !seen.has(pairKey(g))));
     const strength = g => (g.white.elo || 0) + (g.black.elo || 0);
     games.sort((a, b) => strength(b) - strength(a));
     return games.slice(0, LIVE_MAX_GAMES);
@@ -1300,6 +1312,44 @@ async function stationLiveGames() {
     return [...games, ...await lichessTv.candidates().catch(() => [])];
 }
 const stationRoom = (slug) => lichessTv.isRoom(slug) ? lichessTv.room(slug) : fetchChessEventRoom(slug);
+// Régie 24/24 : tournois en cours (même liste que la page Tournois, cache 60 s)
+async function stationEvents() {
+    const now = Date.now();
+    return (await fetchEventsList().catch(() => []))
+        .filter(e => e.slug && (!e.startAt || Date.parse(e.startAt) <= now + 6 * 3600e3) && (!e.endAt || Date.parse(e.endAt) > now - 24 * 3600e3))
+        .map(e => ({ slug: e.slug, name: e.name, source: e.source || 'chess.com' }));
+}
+// Régie 24/24 : parties en cours d'un tournoi choisi à la main (slug, lien chess.com ou Lichess, comme la page Tournois)
+async function stationEventGames(input) {
+    let q = String(input || '').trim();
+    const events = await fetchEventsList().catch(() => []);
+    const cc = q.match(/chess\.com\/events\/([^/?#\s]+)/i);
+    const lb = q.match(/lichess\.org\/broadcast\/([^/?#\s]+)(?:\/([^/?#\s]+))?(?:\/([^/?#\s]+))?/i);
+    if (cc) q = cc[1];
+    else if (lb) {
+        const byUrl = events.find(e => e.source === 'lichess' && String(e.url || '').includes(`/broadcast/${lb[1]}/`));
+        q = byUrl ? byUrl.slug : lb[3] ? '' : lichessBroadcast.PREFIX + lb[2];
+    }
+    if (!/^[a-z0-9_-]{3,160}$/i.test(q)) return { games: [] };
+    const event = { ...(events.find(e => e.slug === q) || { slug: q, name: q }) };
+    let rooms = [{ slug: q, name: event.name }];
+    if (!lichessBroadcast.isRoom(q)) {
+        const r = await fetchChessEventRoom(q).catch(() => null);
+        if (r?.ok) return { event: event.name, games: roomLiveGames(r.body, event, { slug: q, name: r.body.room?.name || event.name }) };
+        // Événement chess.com qui regroupe des salles : les salles ouvertes (6 au plus)
+        const idx = await fetchEventIndex(q).catch(() => null);
+        const now = Date.now();
+        rooms = (idx?.rooms || []).filter(r => (!r.startAt || Date.parse(r.startAt) <= now + 3600e3) && (!r.endAt || Date.parse(r.endAt) > now)).slice(0, 6);
+        event.type = 'index';
+        if (idx?.index?.name) event.name = idx.index.name;
+    }
+    const games = [];
+    for (const room of rooms) {
+        const r = await fetchChessEventRoom(room.slug).catch(() => null);
+        if (r?.ok) games.push(...roomLiveGames(r.body, event, { slug: room.slug, name: room.name || r.body.room?.name || event.name }));
+    }
+    return { event: event.name, games };
+}
 const stationGame = (room, round, game) => lichessTv.isRoom(room) ? lichessTv.game(game) : fetchChessEventGame(room, round, game);
 
 // Station 24/24 : partie permanente des viewers (votes du web, puis du chat Twitch)
@@ -1307,6 +1357,7 @@ const station = require('./station')({
     io, verifyTwitchToken, dataDir: DATA_DIR,
     // Mode Prédiction : parties de tournoi en direct (chess.com)
     liveGames: stationLiveGames, fetchRoom: stationRoom, fetchGame: stationGame,
+    events: stationEvents, eventGames: stationEventGames,   // régie : partie choisie dans un tournoi
     economy,    // gains de la Prédiction (XP et pions)
     // Tests locaux : phases raccourcies
     durations: process.env.STATION_FAST ? { recap: 5000, voteMode: 6000, voteOption: 5000, signup: 8000, turn: 6000 } : {}

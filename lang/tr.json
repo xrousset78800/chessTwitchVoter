@@ -917,7 +917,10 @@
       "camFlipH": "Yatay çevir"
     },
     "gsearch": {
-      "ph": "Oyun seç: oyuncu, turnuva…",
+      "ph": "Oyun dayat: oyuncu, turnuva, bağlantı…",
+      "tourney": "Bu turnuvanın oyunlarını göster",
+      "loading": "Yükleniyor…",
+      "noLive": "Bu turnuvada devam eden oyun yok",
       "none": "Canlı oyun yok",
       "noMatch": "Oyun bulunamadı",
       "force": "Bu oyunu seç",

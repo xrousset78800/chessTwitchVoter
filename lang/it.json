@@ -917,7 +917,10 @@
       "camFlipH": "Capovolgi orizzontalmente"
     },
     "gsearch": {
-      "ph": "Imponi una partita: giocatore, torneo…",
+      "ph": "Imponi una partita: giocatore, torneo, link…",
+      "tourney": "Mostra le partite di questo torneo",
+      "loading": "Caricamento…",
+      "noLive": "Nessuna partita in corso in questo torneo",
       "none": "Nessuna partita in diretta",
       "noMatch": "Nessuna partita trovata",
       "force": "Imponi questa partita",

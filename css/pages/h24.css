@@ -913,6 +913,9 @@ body #page-h24 #h24-wheel-area.wheel-area--band:not(.is-spinning):not(.is-soon):
 .h24-gsearch__item:hover, .h24-gsearch__item:focus-visible { border-color: var(--accent); background: rgba(255, 138, 61, 0.12); }
 .h24-gsearch__players { font-size: 0.85rem; }
 .h24-gsearch__players b { color: var(--accent); font-size: 0.75rem; }
+.h24-gsearch__event .fa-trophy { color: var(--accent); }
+.h24-gsearch__back { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; padding: 4px 8px; border: 0; border-radius: 4px; background: rgba(255, 255, 255, 0.06); color: #fff; font-size: 0.8rem; font-weight: 600; cursor: pointer; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.h24-gsearch__back:hover, .h24-gsearch__back:focus-visible { background: rgba(255, 138, 61, 0.15); color: var(--accent); }
 .h24-gsearch__players small, .h24-gsearch__meta { color: rgba(255, 255, 255, 0.55); font-size: 0.72rem; }
 .h24-gsearch__empty { margin: 0; font-size: 0.75rem; color: rgba(255, 255, 255, 0.5); }
 

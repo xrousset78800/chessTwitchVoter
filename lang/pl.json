@@ -917,7 +917,10 @@
       "camFlipH": "Odwróć w poziomie"
     },
     "gsearch": {
-      "ph": "Wymuś partię: gracz, turniej…",
+      "ph": "Wymuś partię: gracz, turniej, link…",
+      "tourney": "Pokaż partie tego turnieju",
+      "loading": "Ładowanie…",
+      "noLive": "Brak trwających partii w tym turnieju",
       "none": "Brak partii na żywo",
       "noMatch": "Nie znaleziono partii",
       "force": "Wymuś tę partię",
